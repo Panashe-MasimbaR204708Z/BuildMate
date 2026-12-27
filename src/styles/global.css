@@ -204,50 +204,36 @@
     border-color: var(--color-paper);
   }
 
-  /* Form fields: hairline underline, no boxes. */
-  .field {
+  /* Form fields: a full box with padding, so text and the caret never touch the border, and a gap above
+     (the label sits directly before each field). The focus ring hugs the box and stays clear of the label. */
+  .field,
+  .field-box {
+    display: block;
     width: 100%;
     min-height: 3rem;
-    padding: 0.75rem 0;
-    background: transparent;
-    border: 0;
-    border-bottom: 1.5px solid var(--color-charcoal);
-    border-radius: 0;
-    font: inherit;
-    color: inherit;
-    /* Keep typed text literal: no x to multiplication-sign substitution in web addresses. */
-    font-variant-ligatures: no-contextual;
-  }
-  .field::placeholder {
-    color: var(--color-muted);
-  }
-  .field:focus-visible {
-    outline: 2px solid var(--color-ember);
-    outline-offset: 4px;
-  }
-  /* Boxed variant for multi-line inputs in tight panels. Padding keeps text and caret off the border,
-     and the focus ring sits close enough not to touch the label above. */
-  .field-box {
-    width: 100%;
+    margin-top: 0.5rem;
     padding: 0.75rem 0.875rem;
     background: var(--color-paper);
     border: 1.5px solid var(--color-charcoal);
     border-radius: 2px;
     font: inherit;
     color: inherit;
+    /* Keep typed text literal: no x to multiplication-sign substitution in web addresses. */
     font-variant-ligatures: no-contextual;
   }
+  .field::placeholder,
   .field-box::placeholder {
     color: var(--color-muted);
   }
+  .field:focus-visible,
   .field-box:focus-visible {
     outline: 2px solid var(--color-ember);
     outline-offset: 1px;
-    border-color: var(--color-charcoal);
   }
-  .field[aria-invalid='true'] {
-    border-bottom-color: var(--color-ember);
-    border-bottom-width: 3px;
+  .field[aria-invalid='true'],
+  .field-box[aria-invalid='true'] {
+    border-color: var(--color-ember);
+    border-width: 2.5px;
   }
 }
 

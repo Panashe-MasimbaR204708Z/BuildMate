@@ -14,3 +14,4 @@ assets-src/_candidates/
 *.log
 .DS_Store
 .shots/
+.prod.vars

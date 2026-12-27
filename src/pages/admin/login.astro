@@ -1,47 +1,149 @@
 ---
-import '../../styles/global.css';
-import { demoModeEnabled } from '../../lib/auth/admin';
+import AuthLayout from '../../layouts/AuthLayout.astro';
+import AuthField from '../../components/admin/AuthField.astro';
+import { ADMIN_COOKIE, createUserSession, demoModeEnabled, destroySession, setSessionCookie } from '../../lib/auth/admin';
+import { authConfigured, authSecret, normaliseEmail, ownerSetupCode, passwordIterations } from '../../lib/auth/config';
+import { burnPassword, hashPassword, parseHash, verifyPassword } from '../../lib/auth/password-core';
+import { audit, countUsers, findUserByEmail, isLocked, recordLoginFailure, recordLoginSuccess, upgradePasswordHash } from '../../lib/auth/users';
+import { allow, hashClient } from '../../lib/ratelimit';
 
 export const prerender = false;
 
 if (Astro.locals.admin) return Astro.redirect('/admin');
+if (Astro.locals.mfaPending) return Astro.redirect('/admin/login/verify');
+
+const configured = authConfigured();
+const noAccountsYet = configured ? (await countUsers()) === 0 : false;
 const demo = demoModeEnabled();
+const signupOpen = noAccountsYet && ownerSetupCode() !== null;
+
+const GENERIC = 'The email and password do not match, or the account is temporarily locked.';
+let error: string | undefined;
+let email = '';
+
+const q = Astro.url.searchParams;
+const notice = q.get('signedout')
+  ? 'You have been signed out.'
+  : q.get('changed')
+    ? 'Your password was changed. Sign in with the new one.'
+    : q.get('everywhere')
+      ? 'You have been signed out of every session.'
+      : q.get('expired')
+        ? 'That sign-in took too long. Please start again.'
+        : undefined;
+
+if (Astro.request.method === 'POST' && configured && !noAccountsYet) {
+  const form = await Astro.request.formData();
+  email = String(form.get('email') ?? '').slice(0, 120);
+  const password = String(form.get('password') ?? '').slice(0, 200);
+
+  const client = await hashClient(Astro.request);
+  const withinLimit = await allow({ scope: 'signin', per: 'hour', max: 20 }, client);
+  if (!withinLimit) {
+    Astro.response.status = 429;
+    error = 'Too many sign-in attempts from this connection. Please try again in an hour.';
+  } else {
+    const normalised = normaliseEmail(email);
+    const user = normalised ? await findUserByEmail(normalised) : null;
+    const usable = !!user && !user.disabled && !isLocked(user);
+
+    // Always do one password's worth of work, so the response time does not reveal whether the email exists.
+    let ok = false;
+    if (user && usable) ok = await verifyPassword(password, user.passwordHash, authSecret());
+    else await burnPassword(password, authSecret(), passwordIterations());
+
+    if (user && usable && ok) {
+      // If PASSWORD_ITERATIONS was raised since this password was set, store a stronger hash now. A failure
+      // here must never stop the sign-in.
+      try {
+        const stored = parseHash(user.passwordHash)?.iterations ?? 0;
+        if (stored < passwordIterations()) await upgradePasswordHash(user.id, await hashPassword(password, authSecret(), passwordIterations()));
+      } catch (error) {
+        console.error('Could not upgrade the password hash', error instanceof Error ? error.message : error);
+      }
+      await destroySession(Astro.cookies.get(ADMIN_COOKIE)?.value); // never reuse an old session id
+      if (user.totpEnabled) {
+        const session = await createUserSession(user.id, 'mfa');
+        setSessionCookie(Astro.cookies, Astro.url, session.token, session.maxAgeSeconds);
+        return Astro.redirect('/admin/login/verify', 303);
+      }
+      await recordLoginSuccess(user.id);
+      const session = await createUserSession(user.id, 'active');
+      setSessionCookie(Astro.cookies, Astro.url, session.token, session.maxAgeSeconds);
+      await audit('login_success', { userId: user.id, email: user.email });
+      return Astro.redirect('/admin', 303);
+    }
+
+    if (user && usable) {
+      const result = await recordLoginFailure(user.id);
+      await audit(result.locked ? 'login_locked' : 'login_failed', { userId: user.id, email: user.email });
+    }
+    Astro.response.status = 401;
+    error = GENERIC;
+  }
+}
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex, nofollow" />
-    <title>Admin sign-in | BuildMate demo</title>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  </head>
-  <body class="bg-paper">
-    <main class="container-wide grid min-h-dvh content-center gap-10 py-16 md:grid-cols-12">
-      <div class="md:col-span-7">
-        <p class="label">Admin &nbsp;/&nbsp; Demo</p>
-        <h1 class="mt-6 font-heading text-display font-semibold">Run the shop.</h1>
-        <p class="mt-6 max-w-[48ch] text-lead text-muted">
-          Manage products and site text, see orders and messages. This is a demonstration with sample data, so there is no
-          password.
-        </p>
-      </div>
-      <div class="md:col-span-4 md:col-start-9 md:self-end">
-        {
-          demo ? (
-            <form method="post" action="/api/admin/demo-login">
-              <button type="submit" class="btn btn-primary w-full">Enter the demo admin</button>
-              <p class="mt-4 text-sm text-muted">
-                One click starts a two-hour session. It can change sample data only, and the dashboard has a reset button.
+<AuthLayout
+  title="Sign in"
+  heading="Run the shop."
+  lead="Sign in to manage products, orders and site text."
+>
+  <div>
+    {notice && <p role="status" class="mb-6 border-l-4 border-ember bg-wash px-4 py-3 text-sm">{notice}</p>}
+
+    {
+      configured && !noAccountsYet && (
+        <form method="post" class="space-y-7" novalidate>
+          {error && <p role="alert" class="border-l-4 border-ember bg-wash px-4 py-3 text-sm font-medium">{error}</p>}
+          <AuthField id="email" name="email" label="Email" type="email" autocomplete="username" value={email} inputmode="email" autofocus />
+          <AuthField id="password" name="password" label="Password" type="password" autocomplete="current-password" />
+          <button type="submit" class="btn btn-primary w-full">Sign in</button>
+          <p class="text-sm text-muted">
+            Accounts are by invitation. If you were invited, open the link you were sent. A forgotten password is reset by the owner of the site.
+          </p>
+        </form>
+      )
+    }
+
+    {
+      configured && noAccountsYet && (
+        <div class="border-l-4 border-ember bg-wash px-4 py-4">
+          <p class="font-semibold">No account has been created yet.</p>
+          {
+            signupOpen ? (
+              <p class="mt-2 text-sm">
+                The first account becomes the owner. You need the setup code from the site's settings.
+                <a href="/admin/signup" class="link ml-1 font-semibold">Create the owner account</a>
               </p>
-            </form>
-          ) : (
-            <p class="border-l-4 border-ember bg-wash px-4 py-3">Demo sign-in is turned off on this deployment.</p>
-          )
-        }
-        <a href="/" class="link mt-8 inline-block text-sm">Back to the shop</a>
-      </div>
-    </main>
-  </body>
-</html>
+            ) : (
+              <p class="mt-2 text-sm text-muted">Owner signup is closed because no OWNER_SETUP_CODE is set. Set one, then reload this page.</p>
+            )
+          }
+        </div>
+      )
+    }
+
+    {
+      !configured && (
+        <p class="border-l-4 border-ember bg-wash px-4 py-3 text-sm">
+          Account sign-in is not set up on this deployment. Set AUTH_SECRET (at least 32 random characters) to turn it on.
+        </p>
+      )
+    }
+
+    {
+      demo && (
+        <form method="post" action="/api/admin/demo-login" class="mt-10 border-t border-line pt-8">
+          <h2 class="font-heading text-h3">Just looking?</h2>
+          <p class="mt-2 text-sm text-muted">
+            One click opens a two-hour demo session with sample data. It has no account, so it cannot manage users or passwords.
+          </p>
+          <button type="submit" class="btn btn-outline mt-5 w-full">Enter the demo admin</button>
+        </form>
+      )
+    }
+
+    <a href="/" class="link mt-8 inline-block text-sm">Back to the shop</a>
+  </div>
+</AuthLayout>

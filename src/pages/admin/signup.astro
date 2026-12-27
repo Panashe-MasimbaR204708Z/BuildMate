@@ -1,0 +1,72 @@
+---
+import AuthLayout from '../../layouts/AuthLayout.astro';
+import AuthField from '../../components/admin/AuthField.astro';
+import { createUserSession, setSessionCookie } from '../../lib/auth/admin';
+import { authConfigured, authSecret, normaliseEmail, ownerSetupCode, passwordIterations } from '../../lib/auth/config';
+import { hashPassword, timingSafeEqualText } from '../../lib/auth/password-core';
+import { checkPassword } from '../../lib/auth/password-policy';
+import { audit, countUsers, createFirstOwner } from '../../lib/auth/users';
+import { allow, hashClient } from '../../lib/ratelimit';
+
+export const prerender = false;
+
+// Owner signup exists for one moment only: while the site has no accounts at all. It also needs the setup
+// code from the site's settings, so a stranger who finds a new deployment first cannot claim it.
+if (Astro.locals.admin) return Astro.redirect('/admin');
+const code = ownerSetupCode();
+if (!authConfigured() || (await countUsers()) > 0) return Astro.redirect('/admin/login');
+
+type Errors = Partial<Record<'email' | 'password' | 'confirm' | 'setup' | 'form', string>>;
+const errors: Errors = {};
+let email = '';
+
+if (Astro.request.method === 'POST' && code) {
+  const form = await Astro.request.formData();
+  email = String(form.get('email') ?? '').slice(0, 120);
+  const password = String(form.get('password') ?? '').slice(0, 200);
+  const confirm = String(form.get('confirm') ?? '').slice(0, 200);
+  const setup = String(form.get('setup') ?? '').slice(0, 200);
+
+  const client = await hashClient(Astro.request);
+  if (!(await allow({ scope: 'signup', per: 'hour', max: 10 }, client))) {
+    Astro.response.status = 429;
+    errors.form = 'Too many attempts from this connection. Please try again in an hour.';
+  } else {
+    const normalised = normaliseEmail(email);
+    if (!normalised) errors.email = 'Enter a valid email address.';
+    if (!(await timingSafeEqualText(setup, code))) errors.setup = 'That setup code is not right.';
+    const problem = checkPassword(password, normalised ?? '');
+    if (problem) errors.password = problem;
+    else if (password !== confirm) errors.confirm = 'The two passwords do not match.';
+
+    if (Object.keys(errors).length === 0 && normalised) {
+      const hash = await hashPassword(password, authSecret(), passwordIterations());
+      const id = await createFirstOwner(normalised, hash);
+      if (id === null) return Astro.redirect('/admin/login');
+      const session = await createUserSession(id, 'active');
+      setSessionCookie(Astro.cookies, Astro.url, session.token, session.maxAgeSeconds);
+      await audit('owner_created', { userId: id, email: normalised });
+      return Astro.redirect('/admin/account/two-factor?welcome=1', 303);
+    }
+    Astro.response.status = 422;
+  }
+}
+---
+
+<AuthLayout title="Create the owner account" eyebrow="First-time setup" heading="Claim this site." lead="The first account is the owner. The owner can invite other people and manage everyone's access. This page closes as soon as the account exists.">
+  {
+    !code ? (
+      <p class="border-l-4 border-ember bg-wash px-4 py-3 text-sm">Owner signup is closed because no OWNER_SETUP_CODE is set on this deployment.</p>
+    ) : (
+      <form method="post" class="space-y-7" novalidate>
+        {errors.form && <p role="alert" class="border-l-4 border-ember bg-wash px-4 py-3 text-sm font-medium">{errors.form}</p>}
+        <AuthField id="setup" name="setup" label="Setup code" type="password" autocomplete="off" error={errors.setup} hint="Set as OWNER_SETUP_CODE in the site's settings." />
+        <AuthField id="email" name="email" label="Your email" type="email" autocomplete="username" value={email} inputmode="email" error={errors.email} />
+        <AuthField id="password" name="password" label="Password" type="password" autocomplete="new-password" minlength={12} error={errors.password} hint="At least 12 characters. Several random words joined together is easy to remember and hard to guess." />
+        <AuthField id="confirm" name="confirm" label="Repeat the password" type="password" autocomplete="new-password" minlength={12} error={errors.confirm} />
+        <button type="submit" class="btn btn-primary w-full">Create the owner account</button>
+      </form>
+    )
+  }
+  <a href="/admin/login" class="link mt-8 inline-block text-sm">Back to sign in</a>
+</AuthLayout>

@@ -186,7 +186,7 @@ check('orders are cleared by reset', (await page.locator('main').innerText()).in
 const token = cookie?.value ?? '';
 await page.goto(`${base}/admin`, { waitUntil: 'networkidle' });
 await page.getByRole('button', { name: 'Sign out' }).click();
-await page.waitForURL('**/admin/login');
+await page.waitForURL(/\/admin\/login/);
 const replay = await anon.get('/admin', { headers: { Cookie: `bm_admin=${token}` } });
 check('signed-out token no longer works', replay.status() === 303, `${replay.status()}`);
 

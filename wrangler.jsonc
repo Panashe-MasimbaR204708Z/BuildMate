@@ -15,9 +15,8 @@
     {
       "binding": "DB",
       "database_name": "buildmate",
-      // Replace with the id printed by `npx wrangler d1 create buildmate` before deploying.
-      // Local development works with this placeholder.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // The id printed by `npx wrangler d1 create buildmate`. It is an identifier, not a secret.
+      "database_id": "81d15a21-589d-4a23-94ce-d8eee0f1afd0",
       "migrations_dir": "migrations"
     }
   ],

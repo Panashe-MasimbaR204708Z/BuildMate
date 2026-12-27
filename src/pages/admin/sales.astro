@@ -45,7 +45,7 @@ const link = (d: string) => `/admin/sales?date=${d}`;
     <a href={link(prev)} class="link inline-flex min-h-11 items-center">Previous day</a>
     <form method="get" class="flex flex-wrap items-center gap-3">
       <label for="date" class="label">Day (UTC)</label>
-      <input id="date" name="date" type="date" value={date} max={today} class="field !min-h-11 !w-auto !py-1" />
+      <input id="date" name="date" type="date" value={date} max={today} class="field !mt-0 !min-h-11 !w-auto !py-1" />
       <button type="submit" class="min-h-11 px-2 underline decoration-ember decoration-2 underline-offset-4 hover:decoration-4">Show</button>
     </form>
     {date < today ? <a href={link(next)} class="link inline-flex min-h-11 items-center">Next day</a> : <span class="inline-flex min-h-11 items-center text-muted">Next day</span>}

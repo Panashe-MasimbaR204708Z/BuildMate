@@ -1,7 +1,9 @@
 import { defineMiddleware } from 'astro:middleware';
-import { ADMIN_COOKIE, isValidSession } from './lib/auth/admin';
+import { ADMIN_COOKIE, getSession } from './lib/auth/admin';
 
-const OPEN_ADMIN_PATHS = new Set(['/admin/login', '/api/admin/demo-login']);
+// Reachable without a signed-in session. Each of these pages checks for itself what it may do.
+const OPEN_ADMIN_PATHS = new Set(['/admin/login', '/admin/login/verify', '/admin/signup', '/api/admin/demo-login', '/api/admin/logout']);
+const isOpenAdminPath = (path: string) => OPEN_ADMIN_PATHS.has(path) || path.startsWith('/admin/invite/');
 
 function isAdminArea(path: string) {
   return path === '/admin' || path.startsWith('/admin/') || path.startsWith('/api/admin/');
@@ -13,6 +15,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // Pages that show one customer's order are never cached or indexed.
   const privatePage = adminArea || pathname.startsWith('/invoice/') || pathname.startsWith('/checkout/');
   context.locals.admin = false;
+  context.locals.adminUser = null;
+  context.locals.demo = false;
+  context.locals.mfaPending = false;
 
   // Block cross-site writes to JSON endpoints. (Astro already checks form posts.)
   const method = context.request.method;
@@ -27,8 +32,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   if (adminArea) {
-    context.locals.admin = await isValidSession(context.cookies.get(ADMIN_COOKIE)?.value);
-    if (!context.locals.admin && !OPEN_ADMIN_PATHS.has(pathname)) {
+    const session = await getSession(context.cookies.get(ADMIN_COOKIE)?.value);
+    const active = session?.stage === 'active';
+    context.locals.admin = active;
+    context.locals.adminUser = active ? (session?.user ?? null) : null;
+    context.locals.demo = active && session?.kind === 'demo';
+    context.locals.mfaPending = session?.stage === 'mfa';
+    if (!context.locals.admin && !isOpenAdminPath(pathname)) {
       const response = pathname.startsWith('/api/')
         ? new Response(JSON.stringify({ error: 'Unauthorised.' }), {
             status: 401,

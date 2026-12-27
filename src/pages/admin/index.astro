@@ -17,7 +17,14 @@ const denied = denyUnlessAdmin(Astro.locals, 'page');
 if (denied) return denied;
 
 const [stats, recent, today] = await Promise.all([getDashboardStats(), listOrders(5), getTodayTotal()]);
-const flash = Astro.url.searchParams.get('reset') ? 'Sample data restored: products, content, orders and messages.' : undefined;
+const notice = Astro.url.searchParams.get('notice');
+const flash = Astro.url.searchParams.get('reset')
+  ? 'Sample data restored: products, content, orders and messages.'
+  : notice === 'account'
+    ? 'The demo session has no account, so account pages are not available. Sign in with an account to use them.'
+    : notice === 'owner'
+      ? 'Only the owner can open that page.'
+      : undefined;
 const cardReady = stripeConfigured();
 const [budget, emailsSent] = await Promise.all([dailyBudget(), getEmailsSentToday()]);
 const aiState = aiMockEnabled() ? 'Test mode (mock replies)' : aiAvailable() ? 'Connected' : 'Not connected (basic mode)';

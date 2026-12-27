@@ -1,0 +1,59 @@
+---
+interface Props {
+  id: string;
+  name: string;
+  label: string;
+  type?: 'text' | 'email' | 'password';
+  autocomplete?: string;
+  value?: string;
+  error?: string | undefined;
+  hint?: string;
+  required?: boolean;
+  minlength?: number;
+  maxlength?: number;
+  inputmode?: 'numeric' | 'text' | 'email';
+  pattern?: string;
+  autofocus?: boolean;
+}
+const {
+  id,
+  name,
+  label,
+  type = 'text',
+  autocomplete,
+  value = '',
+  error,
+  hint,
+  required = true,
+  minlength,
+  maxlength = 200,
+  inputmode,
+  pattern,
+  autofocus = false,
+} = Astro.props;
+const describedBy = [error ? `${id}-err` : '', hint ? `${id}-hint` : ''].filter(Boolean).join(' ') || undefined;
+---
+
+<div>
+  <label for={id} class="label block">{label}</label>
+  <input
+    id={id}
+    name={name}
+    type={type}
+    class="field"
+    value={type === 'password' ? '' : value}
+    autocomplete={autocomplete}
+    required={required}
+    minlength={minlength}
+    maxlength={maxlength}
+    inputmode={inputmode}
+    pattern={pattern}
+    autofocus={autofocus}
+    spellcheck="false"
+    autocapitalize="none"
+    aria-invalid={error ? 'true' : undefined}
+    aria-describedby={describedBy}
+  />
+  {hint && <p id={`${id}-hint`} class="mt-2 text-sm text-muted">{hint}</p>}
+  {error && <p id={`${id}-err`} class="mt-2 text-sm font-medium">{error}</p>}
+</div>

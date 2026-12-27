@@ -1,0 +1,94 @@
+---
+import AuthLayout from '../../../layouts/AuthLayout.astro';
+import AuthField from '../../../components/admin/AuthField.astro';
+import {
+  ADMIN_COOKIE,
+  MAX_MFA_ATTEMPTS,
+  addMfaAttempt,
+  clearSessionCookie,
+  createUserSession,
+  destroySession,
+  getSession,
+  setSessionCookie,
+} from '../../../lib/auth/admin';
+import { authConfigured, authSecret } from '../../../lib/auth/config';
+import { open } from '../../../lib/auth/crypto-box';
+import { looksLikeRecoveryCode, normaliseRecoveryCode, sha256Hex, verifyTotp } from '../../../lib/auth/totp-core';
+import {
+  audit,
+  claimTotpStep,
+  consumeRecoveryCode,
+  findUserById,
+  recordLoginFailure,
+  recordLoginSuccess,
+} from '../../../lib/auth/users';
+import { allow, hashClient } from '../../../lib/ratelimit';
+
+export const prerender = false;
+
+if (Astro.locals.admin) return Astro.redirect('/admin');
+const token = Astro.cookies.get(ADMIN_COOKIE)?.value;
+const session = await getSession(token);
+if (!authConfigured() || !token || !session || session.stage !== 'mfa' || !session.user) return Astro.redirect('/admin/login?expired=1');
+
+const user = await findUserById(session.user.id);
+if (!user || user.disabled || !user.totpEnabled || !user.totpSecretSealed) return Astro.redirect('/admin/login?expired=1');
+
+const restart = async () => {
+  await destroySession(token);
+  clearSessionCookie(Astro.cookies);
+  return Astro.redirect('/admin/login?expired=1', 303);
+};
+
+let error: string | undefined;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const input = String(form.get('code') ?? '').slice(0, 40);
+
+  const client = await hashClient(Astro.request);
+  if (!(await allow({ scope: 'mfa', per: 'hour', max: 30 }, client))) {
+    Astro.response.status = 429;
+    error = 'Too many attempts from this connection. Please try again in an hour.';
+  } else {
+    let ok = false;
+    let usedRecovery = false;
+    if (looksLikeRecoveryCode(input)) {
+      ok = await consumeRecoveryCode(user.id, await sha256Hex(normaliseRecoveryCode(input)));
+      usedRecovery = ok;
+    } else {
+      const secret = await open(authSecret(), 'totp', user.totpSecretSealed);
+      const step = secret ? await verifyTotp(secret, input, Math.floor(Date.now() / 1000), user.totpLastStep) : null;
+      ok = step !== null && (await claimTotpStep(user.id, step));
+    }
+
+    if (ok) {
+      await destroySession(token);
+      await recordLoginSuccess(user.id);
+      const next = await createUserSession(user.id, 'active');
+      setSessionCookie(Astro.cookies, Astro.url, next.token, next.maxAgeSeconds);
+      await audit(usedRecovery ? 'mfa_recovery_used' : 'login_success', { userId: user.id, email: user.email });
+      return Astro.redirect('/admin', 303);
+    }
+
+    // Wrong codes count towards the same lockout as wrong passwords.
+    const failure = await recordLoginFailure(user.id);
+    const attempts = await addMfaAttempt(token);
+    await audit(failure.locked ? 'login_locked' : 'mfa_failed', { userId: user.id, email: user.email });
+    if (failure.locked || attempts >= MAX_MFA_ATTEMPTS) return restart();
+    Astro.response.status = 401;
+    error = `That code is not right. ${MAX_MFA_ATTEMPTS - attempts} ${MAX_MFA_ATTEMPTS - attempts === 1 ? 'try' : 'tries'} left.`;
+  }
+}
+---
+
+<AuthLayout title="Two-factor code" eyebrow="Two-factor check" heading="One more step." lead="Open your authenticator app and enter the six-digit code for BuildMate. Lost your phone? Use one of your recovery codes instead.">
+  <form method="post" class="space-y-7" novalidate>
+    {error && <p role="alert" class="border-l-4 border-ember bg-wash px-4 py-3 text-sm font-medium">{error}</p>}
+    <AuthField id="code" name="code" label="Code" autocomplete="one-time-code" inputmode="text" maxlength={20} autofocus hint="Six digits, or a recovery code such as ABCDE-FGHJK." />
+    <button type="submit" class="btn btn-primary w-full">Verify</button>
+    <p class="text-sm text-muted">Signed in as {user.email}. This step expires after five minutes.</p>
+  </form>
+  <form method="post" action="/api/admin/logout" class="mt-6">
+    <button type="submit" class="link min-h-11 text-sm">Cancel and sign out</button>
+  </form>
+</AuthLayout>

@@ -24,7 +24,7 @@ npm run db:reset                   # load the sample data
 npm run dev                        # http://localhost:4321
 ```
 
-Admin: open `/admin/login` (or "Demo admin" in the footer) and press the button. There is no password because this is a demo.
+Admin: open `/admin/login` (or "Demo admin" in the footer). For a quick look, press "Enter the demo admin". To use a real account, see [Admin accounts](#admin-accounts) below.
 
 | Command | What it does |
 |---|---|
@@ -38,10 +38,65 @@ Admin: open `/admin/login` (or "Demo admin" in the footer) and press the button.
 | `node scripts/e2e-admin.mjs [base]` | Phase 2 checks: access control, editing, checkout, reset. Run `db:reset` first |
 | `node scripts/e2e-sales.mjs [base]` | Phase 3 checks: sales figures against an independent calculation, invoices, printing. Run `db:reset` first |
 | `node scripts/e2e-ai.mjs [base] [--expect=basic\|ai\|budget] [--resend=none\|invalid]` | Phase 4 checks. `basic` is the default setup. `ai` needs `AI_MOCK=true` in `.dev.vars`. `budget` needs `AI_MOCK=true` and `AI_DAILY_NEURON_CAP=100`. `--resend=invalid` needs a fake `RESEND_API_KEY` and a `RESEND_TEST_TO` to test the failure path. Run `db:reset` first |
+| `node scripts/e2e-auth.mjs [base]` | Admin account checks: owner signup and the signup race, sign-in, lockout, two-factor, recovery codes, password change, invitations, roles, demo isolation, command-line recovery. **Local only: it wipes every admin account** (`npm run db:reset:auth`) and reads `OWNER_SETUP_CODE` from `.dev.vars` |
+| `npm run admin:password -- --email <address>` | Set or reset an admin password from the command line. See [Admin accounts](#admin-accounts) |
+| `npm run measure:pbkdf2` | Time one password hash at several iteration counts on this machine |
 | `node scripts/a11y.mjs [base]` | axe-core WCAG A/AA scan of public, admin, invoice and assistant states. Run `db:reset` first |
 | `node scripts/test-card-error.mjs` | Card failure path, run with an invalid `sk_test_` key in `.dev.vars` |
 
 The in-app **Reset to sample data** button on the admin dashboard restores products, text, orders and messages. Sample products live in `seed/products.json`.
+
+## Admin accounts
+
+Two ways in, side by side on `/admin/login`:
+
+- **Demo session.** One click, two hours, sample data only. It belongs to no account, so it cannot open the account, two-factor or users pages. Controlled by `DEMO_MODE`.
+- **Accounts.** Email and password, with optional two-factor codes.
+
+**Getting the first account.** The first account becomes the **owner**. It needs `AUTH_SECRET` and `OWNER_SETUP_CODE` in `.dev.vars` (or as Wrangler secrets), then:
+
+1. Open `/admin/signup` and enter the setup code, your email and a password.
+2. You are signed in and taken to the two-factor setup page. Turn it on: scan the QR code with an authenticator app, enter the code, and **save the eight recovery codes**, which are shown only once.
+3. Signup closes the moment the account exists. Delete `OWNER_SETUP_CODE` afterwards.
+
+If two people submit the signup form at the same instant, exactly one becomes the owner (the check and the insert are a single statement, and a test fires five at once).
+
+**Everyone else is invited.** The owner opens **Users**, enters an email and gets a one-time link to send them. The link works for that email only, once, for 48 hours, and can be revoked. Invited people are **admins**. Only the owner can invite people, and disable or enable accounts (never the owner's).
+
+**What protects an account**
+
+| Protection | How it works |
+|---|---|
+| Password rules | At least 12 characters, no composition rules (NIST 800-63B), common passwords, sequences and your own email blocked |
+| Password storage | HMAC-SHA-256 with `AUTH_SECRET` as a pepper, then salted PBKDF2-SHA-256. The iteration count is stored in each hash |
+| Sign-in limits | 20 attempts an hour per connection, and five wrong passwords or codes in a row lock the account for 15 minutes. Unknown emails, wrong passwords and locked accounts all get the same message, and take about the same time |
+| Two-factor (optional, recommended) | Standard time-based codes (RFC 6238) from any authenticator app, accepted once only. The seed is stored encrypted. Eight one-time recovery codes are stored hashed. Five wrong codes end the attempt |
+| Sessions | A new random id at every sign-in, stored only as a hash, in an HttpOnly, SameSite=Lax cookie (Secure over HTTPS). Eight hours. A half-finished two-factor sign-in cannot open anything, and expires after five minutes |
+| Changing a password | Needs the current one, and signs out every other session. "Sign out everywhere" is on the account page |
+| Disabling an account | Signs it out at once |
+| Audit trail | Sign-ins, failures, lockouts, password and two-factor changes, invitations. Each person sees their own on the account page, and the owner sees all on the users page |
+
+**The hashing limit, plainly.** OWASP recommends 600,000 PBKDF2 iterations for this algorithm. Cloudflare Workers allows at most 100,000, and the free plan gives each request 10 ms of CPU. On a laptop one hash took about 9 ms at 10,000 iterations and 80 ms at 100,000 (`npm run measure:pbkdf2` prints your numbers). The default is therefore **20,000**, which is meant to fit the free plan, and it is much weaker than 600,000. What makes up for part of that: the pepper (a stolen database alone cannot be used to test guesses), the lockout, the password rules, and two-factor, which is why setup pushes you to turn it on. If you are on a paid plan, set `PASSWORD_ITERATIONS=100000`: existing passwords are upgraded automatically the next time their owner signs in. If sign-in ever fails with "Worker exceeded CPU time limit" in the Cloudflare dashboard, lower it. I could not run a deployed Worker, so the free-plan CPU fit is unverified.
+
+**Forgotten password or lost phone.** There is no email reset, because Resend only delivers to your own address until you verify a domain. The owner recovers from the command line:
+
+```powershell
+npm run admin:password -- --email you@example.com                 # local database, hidden prompt
+npm run admin:password -- --email you@example.com --reset-2fa     # also turn two-factor off
+npm run admin:password -- --email you@example.com --remote        # deployed database (set AUTH_SECRET in your shell first)
+npm run admin:password -- --email you@example.com --create-owner  # a site with no accounts at all
+```
+
+It applies the same password rules, unlocks the account, and signs out every session of it. A locked-out admin who is not the owner asks the owner to run it.
+
+**Settings**
+
+| Setting | Purpose |
+|---|---|
+| `AUTH_SECRET` | 32 or more random characters. Pepper for hashes, key for the two-factor seed. Changing it later invalidates every password and two-factor setup |
+| `OWNER_SETUP_CODE` | Needed once, for `/admin/signup`. Unset means owner signup is closed |
+| `PASSWORD_ITERATIONS` | 10,000 to 100,000, default 20,000 |
+| `DEMO_MODE` | `"true"` shows the one-click demo login. Set `"false"` on any deployment that holds real data |
 
 ## Sales report and invoices
 
@@ -100,11 +155,13 @@ npx wrangler d1 create buildmate          # copy the database_id into wrangler.j
 npm run db:migrate:remote
 npm run db:reset:remote
 npx wrangler secret put IP_HASH_SALT      # any long random string
+npx wrangler secret put AUTH_SECRET       # 32+ random characters, different from local
+npx wrangler secret put OWNER_SETUP_CODE  # then claim the site at /admin/signup and delete this secret
 npx wrangler secret put STRIPE_SECRET_KEY # optional, test key only
 npm run deploy
 ```
 
-Set `DEMO_MODE` to `"false"` in `wrangler.jsonc` to switch off the one-click admin login.
+Set `DEMO_MODE` to `"false"` in `wrangler.jsonc` to switch off the one-click demo login. Leave it `"true"` only on a public portfolio deployment that holds sample data: a demo session can read and change everything except accounts, including customer names and emails in orders and messages.
 
 ## Free-plan limits this design respects
 
@@ -127,8 +184,8 @@ Set `DEMO_MODE` to `"false"` in `wrangler.jsonc` to switch off the one-click adm
 ## Security notes
 
 - **Secrets** go in `.dev.vars` (ignored by Git) locally and in Wrangler secrets when deployed. `.dev.vars.example` holds placeholders only.
-- **Admin access** is checked on the server in two places. `src/middleware.ts` blocks every `/admin` page and `/api/admin` route without a valid session, and each admin page and route also calls `denyUnlessAdmin`. Sessions are 32 random bytes, stored only as a SHA-256 hash in D1, sent in an HttpOnly, SameSite=Lax cookie (Secure over HTTPS), and valid for two hours. Sign out deletes the session on the server.
-- **The demo login is open on purpose.** Anyone can enter the admin, so it can only change sample data. Sign-ins are limited to 30 per hour per visitor, and the dashboard reset button restores everything. Reset does not clear rate-limit counters or sessions.
+- **Admin access** is checked on the server in two places. `src/middleware.ts` blocks every `/admin` page and `/api/admin` route without a fully signed-in session, and each admin page and route also calls `denyUnlessAdmin`. Account pages additionally require a real account (`denyUnlessAccount`), and the users page requires the owner (`denyUnlessOwner`), so the roles are enforced on the server, not by hiding menu items. See [Admin accounts](#admin-accounts) for how sign-in, sessions and recovery work.
+- **The demo login is open on purpose** while `DEMO_MODE` is `"true"`. Anyone can enter, so use it only where the data is sample data. Demo sign-ins are limited to 30 per hour per visitor, and the dashboard reset button restores everything (accounts are never touched by reset). Reset does not clear rate-limit counters or sessions.
 - **Checkout** prices every order on the server from the database. Prices, names and totals sent by the browser are ignored. Quantities are limited to 1 to 99, carts to 30 lines, unknown or hidden products are refused, and orders are limited to 10 per visitor per hour and 300 per day for the site.
 - **Order pages and invoices** use a random 24-character id, so order numbers cannot be used to read someone else's order. They are sent with `no-store` and `noindex`. The sales report is admin-only. Invoices for sample orders have predictable ids, which is fine because they hold invented customers.
 - **Cross-site writes:** JSON endpoints reject requests whose `Origin` differs from the site, and Astro's built-in origin check covers form posts.

@@ -1,6 +1,19 @@
 # Copy to .dev.vars for local development. Never commit .dev.vars.
 IP_HASH_SALT=dev-only-salt-change-me
 
+# Admin accounts. Both are needed to sign in with an email and password.
+# AUTH_SECRET: at least 32 random characters. It peppers password hashes and encrypts two-factor seeds, so
+# keep it secret, never change it casually (existing passwords and two-factor setups stop working), and use
+# a different value in production. Generate one with:
+#   node -e "console.log(crypto.randomUUID() + crypto.randomUUID())"
+AUTH_SECRET=local-dev-secret-replace-me-with-32-or-more-random-characters
+# OWNER_SETUP_CODE: needed once, to claim a brand-new site as its owner at /admin/signup.
+OWNER_SETUP_CODE=choose-a-setup-code
+# PASSWORD_ITERATIONS: hashing rounds for new passwords, 10000 to 100000 (the most Workers allows).
+# The default of 20000 fits the Free plan's 10 ms of CPU per request. Raise it on a paid plan.
+# Measure on your machine with: npm run measure:pbkdf2
+# PASSWORD_ITERATIONS=20000
+
 # Card payments. Use a Stripe TEST secret key. Live keys (sk_live_) are refused by the code.
 # Leave unset to offer pay-on-collection only.
 # STRIPE_SECRET_KEY=sk_test_...

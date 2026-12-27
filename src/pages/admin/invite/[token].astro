@@ -1,0 +1,70 @@
+---
+import AuthLayout from '../../../layouts/AuthLayout.astro';
+import AuthField from '../../../components/admin/AuthField.astro';
+import { createUserSession, setSessionCookie } from '../../../lib/auth/admin';
+import { authConfigured, authSecret, passwordIterations } from '../../../lib/auth/config';
+import { hashPassword } from '../../../lib/auth/password-core';
+import { checkPassword } from '../../../lib/auth/password-policy';
+import { audit, createAdminUser, findOpenInvite, reopenInvite, useInvite } from '../../../lib/auth/users';
+import { allow, hashClient } from '../../../lib/ratelimit';
+
+export const prerender = false;
+
+// Accepting an invitation: the email is fixed by the invitation, and the link works once.
+if (Astro.locals.admin) return Astro.redirect('/admin');
+const token = Astro.params.token ?? '';
+
+const client = await hashClient(Astro.request);
+if (!(await allow({ scope: 'invite', per: 'hour', max: 30 }, client))) {
+  return new Response('Too many attempts. Please try again later.', { status: 429, headers: { 'Retry-After': '3600' } });
+}
+
+const invite = authConfigured() ? await findOpenInvite(token) : null;
+const errors: Partial<Record<'password' | 'confirm' | 'form', string>> = {};
+
+if (invite && Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const password = String(form.get('password') ?? '').slice(0, 200);
+  const confirm = String(form.get('confirm') ?? '').slice(0, 200);
+
+  const problem = checkPassword(password, invite.email);
+  if (problem) errors.password = problem;
+  else if (password !== confirm) errors.confirm = 'The two passwords do not match.';
+
+  if (Object.keys(errors).length === 0) {
+    // Hash first, so a failure here does not use up the invitation.
+    const hash = await hashPassword(password, authSecret(), passwordIterations());
+    if (!(await useInvite(invite.id))) return Astro.redirect('/admin/login');
+    const id = await createAdminUser(invite.email, hash);
+    if (id === null) {
+      await reopenInvite(invite.id);
+      errors.form = 'An account with this email already exists. Ask the owner for help.';
+    } else {
+      const session = await createUserSession(id, 'active');
+      setSessionCookie(Astro.cookies, Astro.url, session.token, session.maxAgeSeconds);
+      await audit('invite_accepted', { userId: id, email: invite.email });
+      return Astro.redirect('/admin/account/two-factor?welcome=1', 303);
+    }
+  }
+  Astro.response.status = 422;
+}
+---
+
+<AuthLayout title="Accept invitation" eyebrow="Invitation" heading={invite ? 'Welcome aboard.' : 'This link does not work.'} lead={invite ? 'Choose a password to finish creating your account.' : 'The invitation has expired, has already been used, or was never valid. Ask the owner for a new one.'}>
+  {
+    invite ? (
+      <form method="post" class="space-y-7" novalidate>
+        {errors.form && <p role="alert" class="border-l-4 border-ember bg-wash px-4 py-3 text-sm font-medium">{errors.form}</p>}
+        <div>
+          <p class="label">Email</p>
+          <p class="mt-2 border-b-[1.5px] border-charcoal py-3">{invite.email}</p>
+        </div>
+        <AuthField id="password" name="password" label="Choose a password" type="password" autocomplete="new-password" minlength={12} error={errors.password} hint="At least 12 characters. Several random words joined together is easy to remember and hard to guess." />
+        <AuthField id="confirm" name="confirm" label="Repeat the password" type="password" autocomplete="new-password" minlength={12} error={errors.confirm} />
+        <button type="submit" class="btn btn-primary w-full">Create my account</button>
+      </form>
+    ) : (
+      <a href="/admin/login" class="btn btn-outline">Go to sign in</a>
+    )
+  }
+</AuthLayout>

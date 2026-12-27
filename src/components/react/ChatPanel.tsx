@@ -242,7 +242,7 @@ export default function ChatPanel() {
               </div>
 
               <form onSubmit={onSubmit} className="border-t border-line px-6 py-4">
-                <label htmlFor="chat-input" className="label mb-2.5 block">
+                <label htmlFor="chat-input" className="label mb-2 block">
                   Your question
                 </label>
                 <div className="flex items-stretch gap-3">
@@ -259,7 +259,7 @@ export default function ChatPanel() {
                     }}
                     rows={3}
                     maxLength={MAX_LENGTH}
-                    className="field-box min-h-[5.5rem] flex-1 resize-none"
+                    className="field-box !mt-0 min-h-[5.5rem] flex-1 resize-none"
                   />
                   <button type="submit" disabled={busy || !text.trim()} className="btn btn-primary !px-4" aria-label="Send question">
                     <PaperPlaneRightIcon size={22} aria-hidden="true" />
