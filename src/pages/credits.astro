@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { allPhotos, photoLicence } from '../lib/photos';
+
+const photos = allPhotos();
+---
+
+<BaseLayout title="Photo credits" description="Sources and licence for the photography used on this demo site.">
+  <section class="container-wide pb-24 pt-12 md:pb-40 md:pt-20">
+    <p class="label">Credits</p>
+    <h1 class="mt-6 font-heading text-display font-semibold">Photography</h1>
+    <p class="mt-6 max-w-[56ch] text-lead text-muted">
+      {photoLicence} Photos are stored locally and resized for the web. Photographer names are on each source page.
+    </p>
+
+    <ul class="mt-14 border-t border-charcoal">
+      {
+        photos.map(([key, p]) => (
+          <li class="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 border-b border-line py-4">
+            <span>{p.alt}</span>
+            <a href={p.source} class="link text-sm" rel="noopener noreferrer" target="_blank">
+              View on Pexels<span class="sr-only"> ({key})</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</BaseLayout>

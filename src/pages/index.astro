@@ -1,0 +1,210 @@
+---
+import { ArrowRightIcon } from '@phosphor-icons/react/dist/ssr';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Picture from '../components/ui/Picture.astro';
+import ProductTile from '../components/site/ProductTile.astro';
+import { CATEGORIES } from '../lib/categories';
+import { listFeatured } from '../lib/db/products';
+import { COLOURS } from '../data/colours';
+
+export const prerender = false;
+
+const featured = await listFeatured(4);
+const swatches = [COLOURS[0], COLOURS[6], COLOURS[8], COLOURS[13], COLOURS[17], COLOURS[22]].filter(
+  (c): c is (typeof COLOURS)[number] => !!c,
+);
+const shapes = ['tall', 'wide', 'square', 'tall'] as const;
+---
+
+<BaseLayout title="BuildMate">
+  {/* Hero */}
+  <section class="container-wide pb-20 pt-12 md:pb-32 md:pt-20">
+    <div class="grid gap-10 md:grid-cols-12 md:gap-x-10">
+      <div class="flex flex-col justify-between md:col-span-7 md:pb-4">
+        <p class="label" data-reveal>01 &nbsp;/&nbsp; Building supplies, demo catalogue</p>
+        <h1 class="mt-10 font-heading text-display font-semibold md:mt-0" data-reveal data-reveal-delay="0.08">
+          Materials for people who build <span class="text-ember">well</span>.
+        </h1>
+        <div class="mt-10 flex flex-col gap-8 md:mt-16 md:max-w-xl" data-reveal data-reveal-delay="0.16">
+          <p class="text-lead text-muted">
+            Timber, sheet materials, masonry, paint and fixings. A small, carefully chosen range, shown in an editorial
+            catalogue.
+          </p>
+          <div class="flex flex-wrap gap-4">
+            <a href="/products" class="btn btn-primary">
+              Browse products
+              <ArrowRightIcon size={22} aria-hidden="true" />
+            </a>
+            <a href="/colours" class="btn btn-outline">Try the colour picker</a>
+          </div>
+        </div>
+      </div>
+      <div class="md:col-span-5" data-reveal data-reveal-delay="0.12">
+        <div class="aspect-[4/5] overflow-hidden bg-wash md:aspect-[3/4]">
+          <Picture name="hero-facade" sizes="(min-width: 768px) 40vw, 100vw" eager />
+        </div>
+        <p class="mt-3 text-xs text-muted">Sample photography. Not a BuildMate project.</p>
+      </div>
+    </div>
+  </section>
+
+  {/* Statement */}
+  <section class="border-y border-line">
+    <div class="container-wide section grid gap-8 md:grid-cols-12">
+      <p class="label md:col-span-3" data-reveal>02 &nbsp;/&nbsp; About this demo</p>
+      <div class="md:col-span-8 md:col-start-5" data-reveal>
+        <p class="font-heading text-h2 font-medium">
+          BuildMate is a fictional supplier. It exists to show how a small building-supplies business could sell online
+          and run its day-to-day work from one system.
+        </p>
+        <p class="mt-8 max-w-[56ch] text-muted">
+          Everything you see is sample data: products, prices, colours and contact details. The store is real software.
+          The company and its stock are not.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  {/* Categories */}
+  <section class="container-wide section">
+    <div class="grid gap-8 md:grid-cols-12">
+      <p class="label md:col-span-3" data-reveal>03 &nbsp;/&nbsp; The range</p>
+      <h2 class="font-heading text-h1 md:col-span-9" data-reveal>Five families of material.</h2>
+    </div>
+
+    <ul class="mt-14 border-t border-charcoal md:mt-20">
+      {
+        CATEGORIES.map((c, i) => (
+          <li class="border-b border-line" data-reveal>
+            <a href={`/products?category=${c.slug}`} class="cat group grid items-center gap-x-8 gap-y-3 py-8 md:grid-cols-12 md:py-10">
+              <span class="font-heading text-h2 font-medium text-ember tabular-nums md:col-span-1">
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              <span class="cat-name font-heading text-h1 font-semibold md:col-span-6">{c.name}</span>
+              <span class="max-w-[40ch] text-muted md:col-span-3">{c.blurb}</span>
+              <span class="hidden justify-self-end md:col-span-2 md:block">
+                <span class="cat-thumb block aspect-[4/3] w-36 overflow-hidden bg-wash">
+                  <Picture name={c.imageKey} sizes="144px" alt="" />
+                </span>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  {/* Featured products */}
+  <section class="bg-wash">
+    <div class="container-wide section">
+      <div class="flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <p class="label" data-reveal>04 &nbsp;/&nbsp; Selected materials</p>
+          <h2 class="mt-5 font-heading text-h1" data-reveal>From the sample range.</h2>
+        </div>
+        <a href="/products" class="link font-semibold" data-reveal>All products</a>
+      </div>
+
+      <div class="mt-14 grid gap-x-8 gap-y-16 md:mt-20 md:grid-cols-12">
+        {
+          featured.map((p, i) => (
+            <div class={['md:col-span-6 lg:col-span-5', i % 2 === 1 ? 'lg:col-start-7 lg:mt-24' : ''].join(' ')}>
+              <ProductTile product={p} shape={shapes[i % shapes.length] ?? 'square'} sizes="(min-width: 1024px) 40vw, 100vw" />
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  {/* Colour picker */}
+  <section class="on-dark bg-charcoal text-paper">
+    <div class="container-wide section grid items-center gap-14 md:grid-cols-12">
+      <div class="md:col-span-5">
+        <p class="label text-stone" data-reveal>05 &nbsp;/&nbsp; Colour</p>
+        <h2 class="mt-5 font-heading text-h1" data-reveal>Choose a wall colour, then see it in the room.</h2>
+        <p class="mt-6 max-w-[44ch] text-stone" data-reveal>
+          Twenty-four sample shades. Preview any of them on an illustrated wall and order a sample pot.
+        </p>
+        <a href="/colours" class="btn btn-primary mt-10" data-reveal>
+          Open the colour picker
+          <ArrowRightIcon size={22} aria-hidden="true" />
+        </a>
+      </div>
+      <div class="md:col-span-6 md:col-start-7" data-reveal>
+        <ul class="grid grid-cols-3 gap-3 sm:gap-4">
+          {
+            swatches.map((c, i) => (
+              <li>
+                <a
+                  href={`/colours?colour=${c.id}`}
+                  class="swatch-link block"
+                  aria-label={`${c.name}, open in colour picker`}
+                >
+                  <span class={`block ${i % 3 === 1 ? 'aspect-[3/4]' : 'aspect-square'}`} style={`background:${c.hex}`} />
+                  <span class="mt-2 block text-sm text-stone">{c.name}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  {/* Full-bleed image band */}
+  <section aria-label="Plans" class="relative">
+    <div class="aspect-[16/9] max-h-[34rem] w-full overflow-hidden md:aspect-[21/8]">
+      <Picture name="plans" sizes="100vw" />
+    </div>
+  </section>
+
+  {/* Contact */}
+  <section class="container-wide section">
+    <div class="grid gap-8 md:grid-cols-12">
+      <p class="label md:col-span-3" data-reveal>06 &nbsp;/&nbsp; Contact</p>
+      <div class="md:col-span-8 md:col-start-5">
+        <h2 class="font-heading text-h1" data-reveal>Questions about a material or a project?</h2>
+        <p class="mt-6 max-w-[48ch] text-muted" data-reveal>
+          The contact form works end to end in this demo. Messages are stored in the demo database and nobody will reply.
+        </p>
+        <a href="/contact" class="btn btn-outline mt-10" data-reveal>Go to the contact form</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .cat-name {
+    transition: transform 400ms var(--ease-out-quart);
+  }
+  .cat-thumb {
+    opacity: 0;
+    transform: translateX(-12px);
+    transition:
+      opacity 300ms var(--ease-out-quart),
+      transform 400ms var(--ease-out-quart);
+  }
+  .cat:hover .cat-thumb,
+  .cat:focus-visible .cat-thumb {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  @media (hover: none) {
+    .cat-thumb {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cat:hover .cat-name {
+      transform: translateX(10px);
+    }
+    .swatch-link:hover span:first-child {
+      transform: translateY(-4px);
+    }
+  }
+  .swatch-link span:first-child {
+    transition: transform 280ms var(--ease-out-quart);
+  }
+</style>

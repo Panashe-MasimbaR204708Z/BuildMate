@@ -1,0 +1,97 @@
+---
+import CartButton from '../react/CartButton';
+
+interface Props {
+  current?: string;
+}
+const { current = '' } = Astro.props;
+
+const links = [
+  { href: '/products', label: 'Products' },
+  { href: '/colours', label: 'Colours' },
+  { href: '/contact', label: 'Contact' },
+];
+const isCurrent = (href: string) => current === href || current.startsWith(`${href}/`);
+---
+
+<header class="border-b border-line no-print">
+  <div class="container-wide flex items-center justify-between gap-6 py-5 md:py-6">
+    <a
+      href="/"
+      class="font-heading text-[1.625rem] font-semibold tracking-tight leading-none"
+      aria-label="BuildMate, home"
+    >
+      BuildMate<span class="text-ember" aria-hidden="true">.</span>
+    </a>
+
+    <nav aria-label="Main" class="hidden md:block">
+      <ul class="flex items-center gap-10">
+        {
+          links.map((l) => (
+            <li>
+              <a
+                href={l.href}
+                aria-current={isCurrent(l.href) ? 'page' : undefined}
+                class="nav-link label py-2"
+                data-active={isCurrent(l.href)}
+              >
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div transition:persist="cart-button">
+      <CartButton client:load />
+    </div>
+  </div>
+
+  <nav aria-label="Main (mobile)" class="border-t border-line md:hidden">
+    <ul class="container-wide flex items-center gap-8 py-1">
+      {
+        links.map((l) => (
+          <li>
+            <a
+              href={l.href}
+              aria-current={isCurrent(l.href) ? 'page' : undefined}
+              class="nav-link label inline-flex min-h-11 items-center"
+              data-active={isCurrent(l.href)}
+            >
+              {l.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+</header>
+
+<style>
+  .nav-link {
+    position: relative;
+    text-decoration: none;
+  }
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.1rem;
+    height: 2px;
+    background: var(--color-ember);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 280ms var(--ease-out-quart);
+  }
+  .nav-link:hover::after,
+  .nav-link[data-active='true']::after {
+    transform: scaleX(1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav-link::after {
+      transition: none;
+    }
+  }
+</style>

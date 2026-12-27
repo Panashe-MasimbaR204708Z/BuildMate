@@ -1,0 +1,62 @@
+---
+import Picture from '../ui/Picture.astro';
+import { formatPrice } from '../../lib/format';
+import { getCategory } from '../../lib/categories';
+import type { Product } from '../../lib/db/products';
+
+interface Props {
+  product: Product;
+  /** Image proportions. Mixed shapes keep the grid editorial rather than uniform. */
+  shape?: 'wide' | 'tall' | 'square';
+  sizes?: string;
+  eager?: boolean;
+}
+
+const { product, shape = 'square', sizes = '(min-width: 768px) 33vw, 100vw', eager = false } = Astro.props;
+const aspect = { wide: 'aspect-[4/3]', tall: 'aspect-[4/5]', square: 'aspect-square' }[shape];
+const category = getCategory(product.category);
+---
+
+<a href={`/products/${product.slug}`} class="tile group block" data-reveal>
+  <div class={`overflow-hidden bg-wash ${aspect}`}>
+    <Picture
+      name={product.imageKey}
+      sizes={sizes}
+      alt=""
+      eager={eager}
+      class="tile-img transition-transform duration-700 ease-out-quart"
+    />
+  </div>
+  <div class="mt-4 flex items-start justify-between gap-6">
+    <div>
+      <p class="label text-muted">{category?.name}</p>
+      <h3 class="mt-1.5 font-heading text-h3 font-semibold">
+        <span class="tile-name">{product.name}</span>
+      </h3>
+    </div>
+    <p class="shrink-0 pt-5 font-semibold tabular-nums">
+      {formatPrice(product.priceCents)}
+      <span class="block text-right text-xs font-normal text-muted">{product.unit}</span>
+    </p>
+  </div>
+</a>
+
+<style>
+  .tile-name {
+    background-image: linear-gradient(var(--color-ember), var(--color-ember));
+    background-repeat: no-repeat;
+    background-size: 0% 2px;
+    background-position: 0 100%;
+    transition: background-size 320ms var(--ease-out-quart);
+    padding-bottom: 2px;
+  }
+  .tile:hover .tile-name,
+  .tile:focus-visible .tile-name {
+    background-size: 100% 2px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tile:hover :global(.tile-img) {
+      transform: scale(1.03);
+    }
+  }
+</style>

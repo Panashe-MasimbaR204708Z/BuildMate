@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ColourPicker from '../components/react/ColourPicker';
+---
+
+<BaseLayout
+  title="Colour picker"
+  description="Preview twenty-four sample paint colours on an illustrated wall and add a sample pot to your cart."
+>
+  <section class="container-wide pb-24 pt-12 md:pb-40 md:pt-20">
+    <p class="label" data-reveal>Paint and finishes</p>
+    <h1 class="mt-6 font-heading text-display font-semibold" data-reveal>Colour</h1>
+    <p class="mt-6 max-w-[52ch] text-lead text-muted" data-reveal>
+      Pick a shade to see it on the wall. Every colour here is an invented sample for the demo.
+    </p>
+    <div class="mt-14 md:mt-20">
+      <ColourPicker client:load />
+    </div>
+  </section>
+</BaseLayout>

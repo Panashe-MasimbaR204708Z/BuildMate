@@ -1,0 +1,38 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Picture from '../components/ui/Picture.astro';
+import ContactForm from '../components/react/ContactForm';
+---
+
+<BaseLayout title="Contact" description="Send a message through the BuildMate demo contact form.">
+  <section class="container-wide pb-24 pt-12 md:pb-40 md:pt-20">
+    <p class="label" data-reveal>Contact</p>
+    <h1 class="mt-6 font-heading text-display font-semibold" data-reveal>Say hello.</h1>
+
+    <div class="mt-14 grid gap-14 md:mt-20 md:grid-cols-12 md:gap-x-12">
+      <div class="md:col-span-6 md:col-start-1">
+        <ContactForm client:load />
+      </div>
+
+      <aside class="md:col-span-5 md:col-start-8" aria-label="Company details">
+        <div class="aspect-[4/3] overflow-hidden bg-wash" data-reveal>
+          <Picture name="bench" sizes="(min-width: 768px) 40vw, 100vw" />
+        </div>
+        <dl class="mt-8 border-t border-charcoal">
+          <div class="border-b border-line py-4">
+            <dt class="label text-muted">Email</dt>
+            <dd class="mt-1">hello@buildmate.example</dd>
+          </div>
+          <div class="border-b border-line py-4">
+            <dt class="label text-muted">Address</dt>
+            <dd class="mt-1">12 Sample Yard, Exampleton</dd>
+          </div>
+          <div class="border-b border-line py-4">
+            <dt class="label text-muted">Note</dt>
+            <dd class="mt-1 text-muted">BuildMate is fictional. These details do not lead anywhere.</dd>
+          </div>
+        </dl>
+      </aside>
+    </div>
+  </section>
+</BaseLayout>

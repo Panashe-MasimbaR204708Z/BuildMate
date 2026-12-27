@@ -1,0 +1,46 @@
+{
+  "name": "buildmate",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "types": "wrangler types",
+    "check": "wrangler types && astro check",
+    "db:migrate": "wrangler d1 migrations apply buildmate --local",
+    "db:seed": "node scripts/build-seed.mjs && wrangler d1 execute buildmate --local --file=seed/seed.sql",
+    "db:reset": "node scripts/build-seed.mjs && wrangler d1 execute buildmate --local --file=seed/reset.sql && wrangler d1 execute buildmate --local --file=seed/seed.sql",
+    "db:migrate:remote": "wrangler d1 migrations apply buildmate --remote",
+    "db:reset:remote": "node scripts/build-seed.mjs && wrangler d1 execute buildmate --remote --file=seed/reset.sql && wrangler d1 execute buildmate --remote --file=seed/seed.sql",
+    "images": "node scripts/optimise-images.mjs",
+    "deploy": "astro build && wrangler deploy"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^14.4.11",
+    "@astrojs/react": "^7.1.11",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.0",
+    "@fontsource-variable/inter": "^6.0.0",
+    "@nanostores/react": "^2.0.1",
+    "@phosphor-icons/react": "^2.1.10",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.3",
+    "motion": "^15.0.3",
+    "nanostores": "^1.5.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "axe-core": "^4.14.1",
+    "playwright-core": "^1.66.1",
+    "sharp": "^0.35.6",
+    "typescript": "~5.9.3",
+    "wrangler": "^4.177.0"
+  }
+}

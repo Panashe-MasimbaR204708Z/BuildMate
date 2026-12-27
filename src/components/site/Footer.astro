@@ -1,0 +1,60 @@
+---
+import { CATEGORIES } from '../../lib/categories';
+---
+
+<footer class="on-dark bg-charcoal text-paper no-print">
+  <div class="container-wide grid gap-14 py-16 md:grid-cols-12 md:py-24">
+    <div class="md:col-span-5">
+      <p class="font-heading text-h2 font-semibold">BuildMate<span class="text-ember" aria-hidden="true">.</span></p>
+      <p class="mt-6 max-w-[34ch] text-stone">
+        A fictional building-supplies company, built as a portfolio demonstration. Products, prices, people and
+        orders are sample data.
+      </p>
+    </div>
+
+    <nav aria-label="Footer: products" class="md:col-span-3 md:col-start-7">
+      <h2 class="label text-stone">Products</h2>
+      <ul class="mt-5 space-y-2">
+        {
+          CATEGORIES.map((c) => (
+            <li>
+              <a class="footer-link" href={`/products?category=${c.slug}`}>
+                {c.name}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <nav aria-label="Footer: site" class="md:col-span-3">
+      <h2 class="label text-stone">Site</h2>
+      <ul class="mt-5 space-y-2">
+        <li><a class="footer-link" href="/colours">Colour picker</a></li>
+        <li><a class="footer-link" href="/cart">Cart</a></li>
+        <li><a class="footer-link" href="/contact">Contact</a></li>
+        <li><a class="footer-link" href="/credits">Photo credits</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="border-t border-white/15">
+    <p class="container-wide py-6 text-[0.8125rem] text-stone">
+      Demo site. Photography from Pexels, used under the Pexels License.
+    </p>
+  </div>
+</footer>
+
+<style>
+  .footer-link {
+    display: inline-block;
+    padding-block: 0.15rem;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+    transition: text-decoration-color 200ms;
+  }
+  .footer-link:hover {
+    text-decoration-color: var(--color-ember);
+  }
+</style>

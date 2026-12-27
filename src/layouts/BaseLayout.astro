@@ -1,0 +1,67 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import '../styles/global.css';
+import DemoBanner from '../components/site/DemoBanner.astro';
+import Header from '../components/site/Header.astro';
+import Footer from '../components/site/Footer.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Image key from the photo manifest, used for link previews. */
+  ogImage?: string;
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description = 'BuildMate is a fictional building-supplies company. This portfolio demo shows timber, sheet materials, masonry, paint and fixings with sample data.',
+  ogImage = 'hero-facade',
+  noindex = false,
+} = Astro.props;
+
+const fullTitle = title === 'BuildMate' ? 'BuildMate | Building supplies (demo)' : `${title} | BuildMate demo`;
+const pathname = Astro.url.pathname;
+const ogUrl = new URL(`/img/${ogImage}-960.webp`, Astro.url);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#F7F4EF" />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content={ogUrl.href} />
+    <ClientRouter />
+  </head>
+  <body>
+    <a
+      href="#main"
+      class="sr-only-focusable fixed left-4 top-4 z-50 bg-charcoal px-4 py-3 text-paper"
+    >
+      Skip to content
+    </a>
+    <DemoBanner />
+    <Header current={pathname} />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer />
+
+    <script>
+      import { initReveals } from '../scripts/reveal';
+
+      const mark = () => document.documentElement.classList.add('js');
+      mark();
+      document.addEventListener('astro:after-swap', mark);
+      document.addEventListener('astro:page-load', initReveals);
+    </script>
+  </body>
+</html>

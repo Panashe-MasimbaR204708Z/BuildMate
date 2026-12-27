@@ -1,0 +1,99 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProductTile from '../../components/site/ProductTile.astro';
+import { CATEGORIES, getCategory, isCategorySlug } from '../../lib/categories';
+import { listProducts } from '../../lib/db/products';
+
+export const prerender = false;
+
+const param = Astro.url.searchParams.get('category');
+const category = isCategorySlug(param) ? param : undefined;
+const products = await listProducts(category);
+const active = category ? getCategory(category) : undefined;
+
+// Repeating layout: one large, one tall, then three smaller tiles.
+const layout = [
+  { span: 'md:col-span-7', shape: 'wide', sizes: '(min-width: 768px) 58vw, 100vw' },
+  { span: 'md:col-span-5', shape: 'tall', sizes: '(min-width: 768px) 42vw, 100vw' },
+  { span: 'md:col-span-4', shape: 'square', sizes: '(min-width: 768px) 33vw, 100vw' },
+  { span: 'md:col-span-4', shape: 'square', sizes: '(min-width: 768px) 33vw, 100vw' },
+  { span: 'md:col-span-4', shape: 'square', sizes: '(min-width: 768px) 33vw, 100vw' },
+] as const;
+---
+
+<BaseLayout
+  title={active ? active.name : 'Products'}
+  description="Browse the BuildMate sample range: timber, sheet materials, masonry, paint and finishes, and fixings."
+>
+  <section class="container-wide pb-8 pt-12 md:pt-20">
+    <p class="label" data-reveal>Catalogue &nbsp;/&nbsp; Sample data</p>
+    <h1 class="mt-6 font-heading text-display font-semibold" data-reveal>
+      {active ? active.name : 'Products'}
+    </h1>
+    <p class="mt-6 max-w-[52ch] text-lead text-muted" data-reveal>
+      {active ? active.blurb : `${products.length} sample products across five families. Prices and stock are invented for this demo.`}
+    </p>
+
+    <nav aria-label="Filter by category" class="mt-12 border-y border-line">
+      <ul class="-mx-1 flex flex-wrap gap-x-8 py-2">
+        <li>
+          <a href="/products" aria-current={!active ? 'page' : undefined} class="filter" data-active={!active}>All</a>
+        </li>
+        {
+          CATEGORIES.map((c) => (
+            <li>
+              <a
+                href={`/products?category=${c.slug}`}
+                aria-current={category === c.slug ? 'page' : undefined}
+                class="filter"
+                data-active={category === c.slug}
+              >
+                {c.name}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </section>
+
+  <section class="container-wide pb-24 pt-10 md:pb-40 md:pt-16" aria-label="Product list">
+    {
+      products.length === 0 ? (
+        <p class="py-20 text-muted">No products in this category yet.</p>
+      ) : (
+        <ul class="grid gap-x-8 gap-y-16 md:grid-cols-12 md:gap-y-24">
+          {products.map((p, i) => {
+            const slot = layout[i % layout.length]!;
+            return (
+              <li class={slot.span}>
+                <ProductTile product={p} shape={slot.shape} sizes={slot.sizes} eager={i < 2} />
+              </li>
+            );
+          })}
+        </ul>
+      )
+    }
+  </section>
+</BaseLayout>
+
+<style>
+  .filter {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    padding-inline: 0.25rem;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.4em;
+    transition: text-decoration-color 200ms;
+  }
+  .filter:hover {
+    text-decoration-color: var(--color-line);
+  }
+  .filter[data-active='true'] {
+    font-weight: 600;
+    text-decoration-color: var(--color-ember);
+  }
+</style>

@@ -1,0 +1,14 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CartPage from '../components/react/CartPage';
+---
+
+<BaseLayout title="Cart" description="Review the items in your demo cart." noindex>
+  <section class="container-wide pb-24 pt-12 md:pb-40 md:pt-20">
+    <p class="label">Your selection</p>
+    <h1 class="mt-6 font-heading text-display font-semibold">Cart</h1>
+    <div class="mt-14 md:mt-20">
+      <CartPage client:load />
+    </div>
+  </section>
+</BaseLayout>

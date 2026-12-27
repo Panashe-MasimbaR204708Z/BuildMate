@@ -1,0 +1,22 @@
+{
+  "licence": "Pexels License (free to use, attribution not required). Source URLs identify each photo.",
+  "photos": [
+    { "key": "hero-facade", "pexelsId": 5461571, "alt": "A narrow modern house with a dark upper storey and a timber-slat lower facade", "focus": "center" },
+    { "key": "plans", "pexelsId": 4458205, "alt": "Architectural floor plan drawn on white paper", "focus": "center" },
+    { "key": "bench", "pexelsId": 5973907, "alt": "Hands measuring a timber piece on a carpenter's workbench", "focus": "center" },
+    { "key": "carpenter", "pexelsId": 8447802, "alt": "A carpenter in a plaid shirt measuring a board with a tape", "focus": "center" },
+    { "key": "timber-pine", "pexelsId": 8817831, "alt": "Close view of pale pine boards with visible knots and grain", "focus": "center" },
+    { "key": "timber-stack", "pexelsId": 30285503, "alt": "Stacked timber ends showing a pattern of cut faces", "focus": "center" },
+    { "key": "timber-yard", "pexelsId": 12278588, "alt": "Tall stacks of sawn timber in a storage hall", "focus": "center" },
+    { "key": "sheet-osb", "pexelsId": 10838921, "alt": "Surface of an oriented strand board sheet", "focus": "center" },
+    { "key": "sheet-boards", "pexelsId": 4980787, "alt": "A hand measuring a stack of wood-based panels", "focus": "center" },
+    { "key": "brick-red", "pexelsId": 207142, "alt": "A wall of red clay brick laid in stretcher bond", "focus": "center" },
+    { "key": "brick-orange", "pexelsId": 3373620, "alt": "Orange-red brickwork with pale mortar joints", "focus": "center" },
+    { "key": "brick-mixed", "pexelsId": 259915, "alt": "A multi-tone brick wall above a strip of grass", "focus": "center" },
+    { "key": "paint-orange", "pexelsId": 5641684, "alt": "Paint rollers and an orange paint can on protective paper", "focus": "center" },
+    { "key": "paint-blue", "pexelsId": 5641669, "alt": "Paint rollers, brush and cans on protective paper", "focus": "center" },
+    { "key": "paint-tray", "pexelsId": 10194607, "alt": "A roller and brush resting in a tray of white paint", "focus": "center" },
+    { "key": "fixings-nuts", "pexelsId": 21050460, "alt": "A heap of zinc-plated nuts and washers", "focus": "center" },
+    { "key": "fixings-box", "pexelsId": 8447852, "alt": "A toolbox with compartments of screws, bolts and fittings", "focus": "center" }
+  ]
+}

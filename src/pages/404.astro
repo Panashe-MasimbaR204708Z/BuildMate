@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+// On-demand so product pages can rewrite to it.
+export const prerender = false;
+---
+
+<BaseLayout title="Page not found" noindex>
+  <section class="container-wide section">
+    <p class="label">404</p>
+    <h1 class="mt-6 font-heading text-display font-semibold">Nothing built here.</h1>
+    <p class="mt-6 max-w-[44ch] text-lead text-muted">The page you asked for does not exist, or the product has been removed.</p>
+    <div class="mt-10 flex flex-wrap gap-4">
+      <a href="/" class="btn btn-primary">Back to home</a>
+      <a href="/products" class="btn btn-outline">Browse products</a>
+    </div>
+  </section>
+</BaseLayout>

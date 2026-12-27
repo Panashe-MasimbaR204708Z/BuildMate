@@ -1,0 +1,192 @@
+{
+  "licence": "Pexels License (free to use, attribution not required). Source URLs identify each photo.",
+  "photos": {
+    "hero-facade": {
+      "widths": [
+        480,
+        960,
+        1600
+      ],
+      "width": 1600,
+      "height": 2397,
+      "alt": "A narrow modern house with a dark upper storey and a timber-slat lower facade",
+      "source": "https://www.pexels.com/photo/5461571/"
+    },
+    "plans": {
+      "widths": [
+        480,
+        960,
+        1600
+      ],
+      "width": 1600,
+      "height": 1068,
+      "alt": "Architectural floor plan drawn on white paper",
+      "source": "https://www.pexels.com/photo/4458205/"
+    },
+    "bench": {
+      "widths": [
+        480,
+        960,
+        1600
+      ],
+      "width": 1600,
+      "height": 1067,
+      "alt": "Hands measuring a timber piece on a carpenter's workbench",
+      "source": "https://www.pexels.com/photo/5973907/"
+    },
+    "carpenter": {
+      "widths": [
+        480,
+        960,
+        1600
+      ],
+      "width": 1600,
+      "height": 1067,
+      "alt": "A carpenter in a plaid shirt measuring a board with a tape",
+      "source": "https://www.pexels.com/photo/8447802/"
+    },
+    "timber-pine": {
+      "widths": [
+        480,
+        960,
+        1600
+      ],
+      "width": 1600,
+      "height": 2400,
+      "alt": "Close view of pale pine boards with visible knots and grain",
+      "source": "https://www.pexels.com/photo/8817831/"
+    },
+    "timber-stack": {
+      "widths": [
+        480,
+        960,
+        1600
+      ],
+      "width": 1600,
+      "height": 1200,
+      "alt": "Stacked timber ends showing a pattern of cut faces",
+      "source": "https://www.pexels.com/photo/30285503/"
+    },
+    "timber-yard": {
+      "widths": [
+        480,
+        960,
+        1600
+      ],
+      "width": 1600,
+      "height": 1067,
+      "alt": "Tall stacks of sawn timber in a storage hall",
+      "source": "https://www.pexels.com/photo/12278588/"
+    },
+    "sheet-osb": {
+      "widths": [
+        480,
+        960,
+        1600
+      ],
+      "width": 1600,
+      "height": 1200,
+      "alt": "Surface of an oriented strand board sheet",
+      "source": "https://www.pexels.com/photo/10838921/"
+    },
+    "sheet-boards": {
+      "widths": [
+        480,
+        960,
+        1600
+      ],
+      "width": 1600,
+      "height": 1067,
+      "alt": "A hand measuring a stack of wood-based panels",
+      "source": "https://www.pexels.com/photo/4980787/"
+    },
+    "brick-red": {
+      "widths": [
+        480,
+        960,
+        1600
+      ],
+      "width": 1600,
+      "height": 1040,
+      "alt": "A wall of red clay brick laid in stretcher bond",
+      "source": "https://www.pexels.com/photo/207142/"
+    },
+    "brick-orange": {
+      "widths": [
+        480,
+        960,
+        1600
+      ],
+      "width": 1600,
+      "height": 1067,
+      "alt": "Orange-red brickwork with pale mortar joints",
+      "source": "https://www.pexels.com/photo/3373620/"
+    },
+    "brick-mixed": {
+      "widths": [
+        480,
+        960,
+        1600
+      ],
+      "width": 1600,
+      "height": 1066,
+      "alt": "A multi-tone brick wall above a strip of grass",
+      "source": "https://www.pexels.com/photo/259915/"
+    },
+    "paint-orange": {
+      "widths": [
+        480,
+        960,
+        1600
+      ],
+      "width": 1600,
+      "height": 2400,
+      "alt": "Paint rollers and an orange paint can on protective paper",
+      "source": "https://www.pexels.com/photo/5641684/"
+    },
+    "paint-blue": {
+      "widths": [
+        480,
+        960,
+        1600
+      ],
+      "width": 1600,
+      "height": 2400,
+      "alt": "Paint rollers, brush and cans on protective paper",
+      "source": "https://www.pexels.com/photo/5641669/"
+    },
+    "paint-tray": {
+      "widths": [
+        480,
+        960,
+        1600
+      ],
+      "width": 1600,
+      "height": 1080,
+      "alt": "A roller and brush resting in a tray of white paint",
+      "source": "https://www.pexels.com/photo/10194607/"
+    },
+    "fixings-nuts": {
+      "widths": [
+        480,
+        960,
+        1600
+      ],
+      "width": 1600,
+      "height": 2386,
+      "alt": "A heap of zinc-plated nuts and washers",
+      "source": "https://www.pexels.com/photo/21050460/"
+    },
+    "fixings-box": {
+      "widths": [
+        480,
+        960,
+        1600
+      ],
+      "width": 1600,
+      "height": 1286,
+      "alt": "A toolbox with compartments of screws, bolts and fittings",
+      "source": "https://www.pexels.com/photo/8447852/"
+    }
+  }
+}

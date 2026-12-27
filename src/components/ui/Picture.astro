@@ -1,0 +1,32 @@
+---
+import { getPhoto } from '../../lib/photos';
+
+interface Props {
+  name: string;
+  sizes: string;
+  /** Overrides the default description from the photo manifest. Use "" for decorative images. */
+  alt?: string;
+  class?: string;
+  eager?: boolean;
+}
+
+const { name, sizes, alt, class: className, eager = false } = Astro.props;
+const photo = getPhoto(name);
+const srcset = (ext: 'avif' | 'webp') => photo.widths.map((w) => `/img/${name}-${w}.${ext} ${w}w`).join(', ');
+const largest = photo.widths[photo.widths.length - 1];
+---
+
+<picture>
+  <source type="image/avif" srcset={srcset('avif')} sizes={sizes} />
+  <source type="image/webp" srcset={srcset('webp')} sizes={sizes} />
+  <img
+    src={`/img/${name}-${largest}.webp`}
+    alt={alt ?? photo.alt}
+    width={photo.width}
+    height={photo.height}
+    loading={eager ? 'eager' : 'lazy'}
+    decoding={eager ? 'sync' : 'async'}
+    fetchpriority={eager ? 'high' : 'auto'}
+    class:list={['h-full w-full object-cover', className]}
+  />
+</picture>

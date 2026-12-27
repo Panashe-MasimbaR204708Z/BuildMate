@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+.dev.vars
+.env
+.env.*
+!.env.example
+!.dev.vars.example
+worker-configuration.d.ts
+seed/seed.sql
+seed/reset.sql
+assets-src/_candidates/
+*.log
+.DS_Store
+.shots/
