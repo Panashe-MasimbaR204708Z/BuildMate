@@ -89,7 +89,7 @@ export default function ChatPanel() {
       });
       const body = (await res.json().catch(() => ({}))) as {
         reply?: string;
-        mode?: 'ai' | 'basic';
+        mode?: 'ai' | 'basic' | 'chat';
         notice?: string;
         products?: LinkedProduct[];
         error?: string;

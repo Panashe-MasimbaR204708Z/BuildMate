@@ -9,6 +9,7 @@ import {
   parseDraft,
   sanitiseReply,
   scoreProducts,
+  smallTalk,
   templateDraft,
   tokenize,
   type CatalogueProduct,
@@ -95,6 +96,26 @@ test('sanitiseReply removes markdown noise and control characters', () => {
   assert.equal(sanitiseReply('Assistant: **Pine stud** is $4.85.\u0007'), 'Pine stud is $4.85.');
   assert.equal(sanitiseReply('## Heading\n\n\n\nText'), 'Heading\n\nText');
   assert.equal(sanitiseReply('x'.repeat(5000)).length, 1200);
+});
+
+test('smallTalk answers greetings, thanks and "what can you do" without the AI', () => {
+  for (const hello of ['hi', 'Hie', 'hello!', 'Hey there', 'good morning', 'HELLO BUILDMATE', 'hiii']) {
+    assert.match(smallTalk(hello) ?? '', /Hello, and welcome to BuildMate/, hello);
+  }
+  assert.match(smallTalk('how are you?') ?? '', /doing well/);
+  assert.match(smallTalk("What's up") ?? '', /doing well/);
+  assert.match(smallTalk('how is your day?') ?? '', /doing well/);
+  assert.match(smallTalk("How's your day going") ?? '', /doing well/);
+  assert.match(smallTalk('thanks!') ?? '', /welcome/);
+  assert.match(smallTalk('bye') ?? '', /Goodbye/);
+  assert.match(smallTalk('what can you do') ?? '', /shop assistant/);
+  assert.match(smallTalk('help') ?? '', /shop assistant/);
+});
+
+test('smallTalk leaves real questions alone', () => {
+  for (const q of ['hi, how much is plywood?', 'do you sell hinges', 'how much is birch plywood', '', '   ', 'x'.repeat(60), 'hello '.repeat(10)]) {
+    assert.equal(smallTalk(q), null, q);
+  }
 });
 
 test('basicAnswer lists up to three matches, or points to the categories', () => {

@@ -117,7 +117,8 @@ export function buildChatSystemPrompt(matches: Match[], all: CatalogueProduct[],
     'You are the shop assistant for BuildMate, a fictional building-supplies company used in a portfolio demo.',
     'Answer using only the catalogue data below. Prices are in US dollars exactly as listed.',
     'Rules:',
-    '- If the answer is not in the catalogue, say you do not have that information. Never invent stock levels, delivery times, discounts, reviews, statistics, brands or certifications.',
+    '- You may reply warmly to greetings, thanks and short small talk in one or two sentences, then offer to help with the range. Do not refuse to chat.',
+    '- If a question about products is not answered by the catalogue, say you do not have that information. Never invent stock levels, delivery times, discounts, reviews, statistics, brands or certifications.',
     '- Everything here is sample data and nothing can be bought. Say so briefly if asked about buying, delivery, stock or returns.',
     '- Keep answers under 110 words, in plain sentences. No emoji, no markdown headings.',
     '- Mention product names exactly as written so they can be linked.',
@@ -151,10 +152,50 @@ export function sanitiseReply(text: string): string {
     .slice(0, 1200);
 }
 
+// ---- Greetings and small talk --------------------------------------------------------------------
+
+const HELP_LINE =
+  'I can help you find timber, sheet materials, masonry, paint and finishes, and fixings, and tell you what they cost. Try asking "How much is birch plywood?" or "What do you have for joists?"';
+
+/**
+ * Answers greetings, thanks and "what can you do" without calling the AI, so a simple "hi" gets a friendly
+ * reply instantly and costs nothing. Returns null for anything else.
+ */
+export function smallTalk(text: string): string | null {
+  const t = text
+    .toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[^a-z' ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!t || t.length > 40) return null;
+
+  if (/^(hi+|hie+|hey+|hello+|hullo|howdy|yo|hiya|hola|sup|greetings|good (morning|afternoon|evening))( there| buildmate| assistant| all)?$/.test(t)) {
+    return `Hello, and welcome to BuildMate. ${HELP_LINE} This is a demo, so nothing can actually be bought.`;
+  }
+  if (
+    /^(how are you|how r u|how are you doing|how is it going|hows it going|how's it going|what's up|whats up|how do you do|how is your day|how was your day|how's your day|hows your day|how has your day been|how have you been|how is life|hows life|how's life|are you ok|are you okay|you ok)( today| going| so far| doing)?$/.test(
+      t,
+    )
+  ) {
+    return `I'm doing well, thank you. ${HELP_LINE}`;
+  }
+  if (/^(thanks|thank you|thx|cheers|ta|much appreciated|thanks a lot|thank you so much|thanks so much)( buildmate)?$/.test(t)) {
+    return "You're welcome. Ask me anything else about the range whenever you like.";
+  }
+  if (/^(bye|goodbye|see you|see ya|cya|good night|that's all|thats all|no thanks|no thank you)$/.test(t)) {
+    return 'Goodbye, and thanks for looking around. Come back any time.';
+  }
+  if (/^(who are you|what are you|what can you do|what do you do|what is this|help|help me|can you help|can you help me|i need help)$/.test(t)) {
+    return `I'm the BuildMate shop assistant, a demo chatbot. ${HELP_LINE} I only know what is in this sample catalogue, and I can be wrong.`;
+  }
+  return null;
+}
+
 /** Reply used when the AI cannot be called. Built only from the catalogue. */
 export function basicAnswer(matches: Match[], categoryNames: string[]): string {
   if (matches.length === 0) {
-    return `I could not find a matching product. The sample range covers ${categoryNames.join(', ')}. Try a material name such as "plywood", "brick" or "screws".`;
+    return `I could not find a product for that. The sample range covers ${categoryNames.join(', ')}. Try naming a material or a job, for example "How much is birch plywood?" or "What do you have for fixing joists?"`;
   }
   const lines = matches.slice(0, 3).map((m) => `${m.product.name}, ${usd(m.product.priceCents)} ${m.product.unit}. ${m.product.summary}`);
   return `Here is what the sample range has for that:\n${lines.join('\n')}`;

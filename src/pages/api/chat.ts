@@ -8,6 +8,7 @@ import {
   MAX_QUESTION_CHARS,
   sanitiseReply,
   scoreProducts,
+  smallTalk,
 } from '../../lib/chat-core';
 import { CATEGORIES } from '../../lib/categories';
 import { allow, hashClient } from '../../lib/ratelimit';
@@ -39,6 +40,10 @@ export const POST: APIRoute = async ({ request }) => {
   const last = messages[messages.length - 1]!;
   if (last.role !== 'user') return json({ error: 'The last message must be a question.' }, 422);
   if (last.content.length > MAX_QUESTION_CHARS) return json({ error: `Please keep questions under ${MAX_QUESTION_CHARS} characters.` }, 422);
+
+  // Greetings, thanks and "what can you do" get an instant reply with no AI call and no database use.
+  const chat = smallTalk(last.content);
+  if (chat) return json({ reply: chat, mode: 'chat', products: [] });
 
   // Limits: questions per visitor per hour, and per day for the whole site.
   const client = await hashClient(request);
