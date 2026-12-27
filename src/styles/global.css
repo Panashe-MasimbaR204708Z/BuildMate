@@ -215,6 +215,8 @@
     border-radius: 0;
     font: inherit;
     color: inherit;
+    /* Keep typed text literal: no x to multiplication-sign substitution in web addresses. */
+    font-variant-ligatures: no-contextual;
   }
   .field::placeholder {
     color: var(--color-muted);

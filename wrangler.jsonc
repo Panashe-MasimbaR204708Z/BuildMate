@@ -7,6 +7,10 @@
     "binding": "ASSETS",
     "directory": "./dist"
   },
+  "vars": {
+    // "true" enables the one-click demo admin login. Set to "false" to turn it off.
+    "DEMO_MODE": "true"
+  },
   "d1_databases": [
     {
       "binding": "DB",

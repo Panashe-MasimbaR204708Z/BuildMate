@@ -1,0 +1,52 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { denyUnlessAdmin } from '../../../lib/auth/admin';
+import { listOrders, STATUS_LABELS } from '../../../lib/db/orders';
+import { formatPrice } from '../../../lib/format';
+
+export const prerender = false;
+
+const denied = denyUnlessAdmin(Astro.locals, 'page');
+if (denied) return denied;
+
+const orders = await listOrders();
+---
+
+<AdminLayout title="Orders" section="/admin/orders">
+  <p class="label text-muted">Sales</p>
+  <h1 class="mt-3 font-heading text-h1 font-semibold">Orders</h1>
+
+  {
+    orders.length === 0 ? (
+      <p class="mt-12 text-muted">No orders yet. Add something to the cart in the shop and check out to create one.</p>
+    ) : (
+      <div class="mt-10 overflow-x-auto">
+        <table class="w-full min-w-[44rem] text-left text-[0.9375rem]">
+          <caption class="sr-only">Orders, newest first</caption>
+          <thead class="label text-muted">
+            <tr class="border-b border-charcoal">
+              <th scope="col" class="py-3 pr-4 font-medium">Order</th>
+              <th scope="col" class="py-3 pr-4 font-medium">Placed (UTC)</th>
+              <th scope="col" class="py-3 pr-4 font-medium">Customer</th>
+              <th scope="col" class="py-3 pr-4 font-medium">Payment</th>
+              <th scope="col" class="py-3 pr-4 font-medium">Status</th>
+              <th scope="col" class="py-3 text-right font-medium">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {orders.map((o) => (
+              <tr class="border-b border-line">
+                <td class="py-3 pr-4"><a href={`/admin/orders/${o.id}`} class="link font-semibold">{o.number}</a></td>
+                <td class="py-3 pr-4 tabular-nums">{o.createdAt}</td>
+                <td class="py-3 pr-4">{o.customerName}</td>
+                <td class="py-3 pr-4">{o.paymentMethod === 'card' ? 'Card' : 'Cash'}</td>
+                <td class="py-3 pr-4">{STATUS_LABELS[o.status]}</td>
+                <td class="py-3 text-right tabular-nums">{formatPrice(o.totalCents)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+</AdminLayout>

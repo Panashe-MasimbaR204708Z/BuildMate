@@ -1,0 +1,123 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import ProductForm from '../../../components/admin/ProductForm.astro';
+import { denyUnlessAdmin } from '../../../lib/auth/admin';
+import {
+  createProduct,
+  deleteProduct,
+  getProductById,
+  slugTaken,
+  updateProduct,
+} from '../../../lib/db/products-admin';
+import { allPhotos } from '../../../lib/photos';
+import {
+  parseProductForm,
+  readProductForm,
+  specsToText,
+  type ProductFormValues,
+} from '../../../lib/validation/product';
+
+export const prerender = false;
+
+const denied = denyUnlessAdmin(Astro.locals, 'page');
+if (denied) return denied;
+
+const { id = '' } = Astro.params;
+const isNew = id === 'new';
+const existing = isNew ? null : await getProductById(id);
+if (!isNew && !existing) return Astro.rewrite('/404');
+
+let values: ProductFormValues = existing
+  ? {
+      name: existing.name,
+      slug: existing.slug,
+      category: existing.category,
+      summary: existing.summary,
+      description: existing.description,
+      price: (existing.priceCents / 100).toFixed(2),
+      unit: existing.unit,
+      specs: specsToText(existing.specs),
+      imageKey: existing.imageKey,
+      volume: existing.volumeCuft === null ? '' : String(existing.volumeCuft),
+      sortOrder: String(existing.sortOrder),
+      isFeatured: existing.isFeatured,
+      isActive: existing.isActive,
+    }
+  : {
+      name: '',
+      slug: '',
+      category: '',
+      summary: '',
+      description: '',
+      price: '',
+      unit: 'each',
+      specs: '',
+      imageKey: '',
+      volume: '',
+      sortOrder: '100',
+      isFeatured: false,
+      isActive: true,
+    };
+let errors: Partial<Record<keyof ProductFormValues, string>> = {};
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  if (form.get('intent') === 'delete' && existing) {
+    await deleteProduct(existing.id);
+    return Astro.redirect('/admin/products?deleted=1', 303);
+  }
+
+  values = readProductForm(form);
+  const parsed = parseProductForm(
+    values,
+    allPhotos().map(([key]) => key),
+  );
+  if (!parsed.ok) {
+    errors = parsed.errors;
+  } else if (await slugTaken(parsed.input.slug, existing?.id)) {
+    errors = { slug: 'Another product already uses this web address.' };
+  } else if (existing) {
+    await updateProduct(existing.id, parsed.input);
+    return Astro.redirect('/admin/products?saved=1', 303);
+  } else {
+    await createProduct(parsed.input);
+    return Astro.redirect('/admin/products?created=1', 303);
+  }
+}
+
+const title = existing ? existing.name : 'New product';
+---
+
+<AdminLayout title={title} section="/admin/products">
+  <p class="label text-muted"><a href="/admin/products" class="link">Products</a> &nbsp;/&nbsp; {existing ? 'Edit' : 'New'}</p>
+  <h1 class="mt-3 font-heading text-h1 font-semibold">{title}</h1>
+  {
+    existing && (
+      <p class="mt-4 text-sm text-muted">
+        {existing.isActive ? (
+          <a href={`/products/${existing.slug}`} class="link">View in the shop</a>
+        ) : (
+          'Hidden from the shop.'
+        )}
+      </p>
+    )
+  }
+
+  <div class="mt-12 max-w-4xl">
+    <ProductForm values={values} errors={errors} submitLabel={existing ? 'Save changes' : 'Create product'} />
+
+    {
+      existing && (
+        <form
+          method="post"
+          class="mt-16 border-t border-line pt-8"
+          onsubmit="return confirm('Delete this product? Past orders keep their own copy of the name and price.')"
+        >
+          <h2 class="font-heading text-h3">Delete product</h2>
+          <p class="mt-2 text-muted">Removes it from the shop for good. Hide it instead if you may want it back.</p>
+          <button type="submit" name="intent" value="delete" class="btn btn-outline mt-5">Delete this product</button>
+        </form>
+      )
+    }
+  </div>
+</AdminLayout>

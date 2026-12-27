@@ -71,13 +71,11 @@ export default function CartPage() {
           <p className="mt-4 text-sm text-muted">
             Prices are sample data. Tax and delivery are not calculated in this demo.
           </p>
-          <button type="button" className="btn btn-primary mt-8 w-full" disabled aria-describedby="checkout-note">
+          <a href="/checkout" className="btn btn-primary mt-8 w-full">
             Checkout
             <ArrowRightIcon size={22} aria-hidden="true" />
-          </button>
-          <p id="checkout-note" className="mt-3 text-sm text-muted">
-            Test checkout arrives in the next phase of this build.
-          </p>
+          </a>
+          <p className="mt-3 text-sm text-muted">Demo checkout. No real payment is taken.</p>
         </div>
       </aside>
     </div>

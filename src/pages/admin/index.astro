@@ -1,0 +1,101 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { denyUnlessAdmin } from '../../lib/auth/admin';
+import { getDashboardStats } from '../../lib/db/admin-stats';
+import { listOrders, STATUS_LABELS } from '../../lib/db/orders';
+import { formatPrice } from '../../lib/format';
+import { stripeConfigured } from '../../lib/stripe';
+
+export const prerender = false;
+
+const denied = denyUnlessAdmin(Astro.locals, 'page');
+if (denied) return denied;
+
+const [stats, recent] = await Promise.all([getDashboardStats(), listOrders(5)]);
+const flash = Astro.url.searchParams.get('reset') ? 'Sample data restored: products, content, orders and messages.' : undefined;
+const cardReady = stripeConfigured();
+
+const tiles = [
+  { label: 'Products', value: stats.products, note: `${stats.activeProducts} visible in the shop`, href: '/admin/products' },
+  { label: 'Orders', value: stats.orders, note: `${stats.openCashOrders} awaiting cash collection`, href: '/admin/orders' },
+  { label: 'Messages', value: stats.messages, note: 'From the contact form', href: '/admin/messages' },
+];
+---
+
+<AdminLayout title="Dashboard" section="/admin" flash={flash}>
+  <p class="label text-muted">Overview</p>
+  <h1 class="mt-3 font-heading text-h1 font-semibold">Dashboard</h1>
+
+  <ul class="mt-12 grid gap-px border-y border-line bg-line sm:grid-cols-3">
+    {
+      tiles.map((t) => (
+        <li class="bg-paper">
+          <a href={t.href} class="block py-6 pr-6 transition-colors hover:bg-wash sm:px-6">
+            <span class="label block text-muted">{t.label}</span>
+            <span class="mt-3 block font-heading text-[3.5rem] font-semibold leading-none tabular-nums">{t.value}</span>
+            <span class="mt-2 block text-sm text-muted">{t.note}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+
+  <section class="mt-16" aria-labelledby="recent-title">
+    <div class="flex items-baseline justify-between gap-4">
+      <h2 id="recent-title" class="font-heading text-h3">Latest orders</h2>
+      <a href="/admin/orders" class="link text-sm">All orders</a>
+    </div>
+    {
+      recent.length === 0 ? (
+        <p class="mt-6 text-muted">No orders yet. Place a test order from the shop to see it here.</p>
+      ) : (
+        <div class="mt-4 overflow-x-auto">
+          <table class="w-full min-w-[32rem] text-left text-[0.9375rem]">
+            <thead class="label text-muted">
+              <tr class="border-b border-charcoal">
+                <th scope="col" class="py-3 pr-4 font-medium">Order</th>
+                <th scope="col" class="py-3 pr-4 font-medium">Customer</th>
+                <th scope="col" class="py-3 pr-4 font-medium">Status</th>
+                <th scope="col" class="py-3 text-right font-medium">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {recent.map((o) => (
+                <tr class="border-b border-line">
+                  <td class="py-3 pr-4">
+                    <a href={`/admin/orders/${o.id}`} class="link font-semibold">{o.number}</a>
+                  </td>
+                  <td class="py-3 pr-4">{o.customerName}</td>
+                  <td class="py-3 pr-4">{STATUS_LABELS[o.status]}</td>
+                  <td class="py-3 text-right tabular-nums">{formatPrice(o.totalCents)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+    }
+  </section>
+
+  <section class="mt-16 grid gap-10 md:grid-cols-2" aria-label="Demo controls">
+    <div>
+      <h2 class="font-heading text-h3">Card payments</h2>
+      <p class="mt-3 text-muted">
+        {
+          cardReady
+            ? 'Stripe test mode is connected. Use card 4242 4242 4242 4242 with any future date and any CVC.'
+            : 'No Stripe test key is set, so checkout offers pay on collection only. Add STRIPE_SECRET_KEY (a sk_test_ key) to enable cards.'
+        }
+      </p>
+    </div>
+    <div>
+      <h2 class="font-heading text-h3">Reset sample data</h2>
+      <p class="mt-3 text-muted">
+        Restores the original products and text, and deletes all orders and messages.
+      </p>
+      <form method="post" action="/api/admin/reset" onsubmit="return confirm('Restore the sample data? Orders, messages and your product edits will be deleted.')">
+        <button type="submit" class="btn btn-outline mt-5">Reset to sample data</button>
+      </form>
+    </div>
+  </section>
+</AdminLayout>

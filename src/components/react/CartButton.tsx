@@ -154,7 +154,7 @@ export default function CartButton() {
                     <span className="label">Subtotal</span>
                     <span className="font-heading text-h3 tabular-nums">{formatPrice(subtotal)}</span>
                   </p>
-                  <p className="mt-2 text-sm text-muted">Demo prices. Checkout is not open yet.</p>
+                  <p className="mt-2 text-sm text-muted">Demo prices. No real payment is taken.</p>
                   <a href="/cart" onClick={closeDrawer} className="btn btn-primary mt-5 w-full">
                     View cart
                     <ArrowRightIcon size={22} aria-hidden="true" />

@@ -1,0 +1,47 @@
+---
+import '../../styles/global.css';
+import { demoModeEnabled } from '../../lib/auth/admin';
+
+export const prerender = false;
+
+if (Astro.locals.admin) return Astro.redirect('/admin');
+const demo = demoModeEnabled();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Admin sign-in | BuildMate demo</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="bg-paper">
+    <main class="container-wide grid min-h-dvh content-center gap-10 py-16 md:grid-cols-12">
+      <div class="md:col-span-7">
+        <p class="label">Admin &nbsp;/&nbsp; Demo</p>
+        <h1 class="mt-6 font-heading text-display font-semibold">Run the shop.</h1>
+        <p class="mt-6 max-w-[48ch] text-lead text-muted">
+          Manage products and site text, see orders and messages. This is a demonstration with sample data, so there is no
+          password.
+        </p>
+      </div>
+      <div class="md:col-span-4 md:col-start-9 md:self-end">
+        {
+          demo ? (
+            <form method="post" action="/api/admin/demo-login">
+              <button type="submit" class="btn btn-primary w-full">Enter the demo admin</button>
+              <p class="mt-4 text-sm text-muted">
+                One click starts a two-hour session. It can change sample data only, and the dashboard has a reset button.
+              </p>
+            </form>
+          ) : (
+            <p class="border-l-4 border-ember bg-wash px-4 py-3">Demo sign-in is turned off on this deployment.</p>
+          )
+        }
+        <a href="/" class="link mt-8 inline-block text-sm">Back to the shop</a>
+      </div>
+    </main>
+  </body>
+</html>

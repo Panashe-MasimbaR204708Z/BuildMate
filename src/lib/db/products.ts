@@ -14,6 +14,8 @@ export interface Product {
   imageKey: string;
   volumeCuft: number | null;
   isFeatured: boolean;
+  isActive: boolean;
+  sortOrder: number;
 }
 
 interface ProductRow {
@@ -29,10 +31,12 @@ interface ProductRow {
   image_key: string;
   volume_cuft: number | null;
   is_featured: number;
+  is_active: number;
+  sort_order: number;
 }
 
 const COLUMNS =
-  'id, slug, name, category, summary, description, price_cents, unit, specs_json, image_key, volume_cuft, is_featured';
+  'id, slug, name, category, summary, description, price_cents, unit, specs_json, image_key, volume_cuft, is_featured, is_active, sort_order';
 
 function parseSpecs(json: string): Array<[string, string]> {
   try {
@@ -61,6 +65,8 @@ function toProduct(row: ProductRow): Product {
     imageKey: row.image_key,
     volumeCuft: row.volume_cuft,
     isFeatured: row.is_featured === 1,
+    isActive: row.is_active === 1,
+    sortOrder: row.sort_order,
   };
 }
 
@@ -93,6 +99,15 @@ export async function listRelated(product: Product, limit = 3): Promise<Product[
     `SELECT ${COLUMNS} FROM products WHERE is_active = 1 AND category = ?1 AND id != ?2 ORDER BY sort_order LIMIT ?3`,
   )
     .bind(product.category, product.id, limit)
+    .all<ProductRow>();
+  return results.map(toProduct);
+}
+
+export async function getProductsByIds(ids: string[]): Promise<Product[]> {
+  if (ids.length === 0) return [];
+  const marks = ids.map((_, i) => `?${i + 1}`).join(', ');
+  const { results } = await env.DB.prepare(`SELECT ${COLUMNS} FROM products WHERE is_active = 1 AND id IN (${marks})`)
+    .bind(...ids)
     .all<ProductRow>();
   return results.map(toProduct);
 }

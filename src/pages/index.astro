@@ -6,10 +6,12 @@ import ProductTile from '../components/site/ProductTile.astro';
 import { CATEGORIES } from '../lib/categories';
 import { listFeatured } from '../lib/db/products';
 import { COLOURS } from '../data/colours';
+import { getContent, splitLastWord } from '../lib/content';
 
 export const prerender = false;
 
-const featured = await listFeatured(4);
+const [featured, content] = await Promise.all([listFeatured(4), getContent()]);
+const [headStart, headAccent, headEnd] = splitLastWord(content.hero_headline);
 const swatches = [COLOURS[0], COLOURS[6], COLOURS[8], COLOURS[13], COLOURS[17], COLOURS[22]].filter(
   (c): c is (typeof COLOURS)[number] => !!c,
 );
@@ -23,12 +25,11 @@ const shapes = ['tall', 'wide', 'square', 'tall'] as const;
       <div class="flex flex-col justify-between md:col-span-7 md:pb-4">
         <p class="label" data-reveal>01 &nbsp;/&nbsp; Building supplies, demo catalogue</p>
         <h1 class="mt-10 font-heading text-display font-semibold md:mt-0" data-reveal data-reveal-delay="0.08">
-          Materials for people who build <span class="text-ember">well</span>.
+          {headStart}<span class="text-ember">{headAccent}</span>{headEnd}
         </h1>
         <div class="mt-10 flex flex-col gap-8 md:mt-16 md:max-w-xl" data-reveal data-reveal-delay="0.16">
           <p class="text-lead text-muted">
-            Timber, sheet materials, masonry, paint and fixings. A small, carefully chosen range, shown in an editorial
-            catalogue.
+            {content.hero_intro}
           </p>
           <div class="flex flex-wrap gap-4">
             <a href="/products" class="btn btn-primary">
@@ -54,12 +55,10 @@ const shapes = ['tall', 'wide', 'square', 'tall'] as const;
       <p class="label md:col-span-3" data-reveal>02 &nbsp;/&nbsp; About this demo</p>
       <div class="md:col-span-8 md:col-start-5" data-reveal>
         <p class="font-heading text-h2 font-medium">
-          BuildMate is a fictional supplier. It exists to show how a small building-supplies business could sell online
-          and run its day-to-day work from one system.
+          {content.about_statement}
         </p>
         <p class="mt-8 max-w-[56ch] text-muted">
-          Everything you see is sample data: products, prices, colours and contact details. The store is real software.
-          The company and its stock are not.
+          {content.about_detail}
         </p>
       </div>
     </div>

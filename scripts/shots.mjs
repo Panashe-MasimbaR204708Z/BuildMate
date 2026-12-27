@@ -11,6 +11,11 @@ const page = await browser.newPage({ viewport: { width, height: width < 600 ? 80
 const errors = [];
 page.on('console', (m) => m.type() === 'error' && errors.push(`${m.text()}`));
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+if (process.env.ADMIN) {
+  await page.goto(base + '/admin/login');
+  await page.getByRole('button', { name: 'Enter the demo admin' }).click();
+  await page.waitForURL('**/admin');
+}
 for (const p of paths) {
   await page.goto(base + p, { waitUntil: 'networkidle' });
   const height = await page.evaluate(() => document.documentElement.scrollHeight);

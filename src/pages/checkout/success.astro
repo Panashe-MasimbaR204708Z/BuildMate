@@ -1,0 +1,96 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ClearCart from '../../components/react/ClearCart';
+import {
+  getOrderByPublicId,
+  listOrderItems,
+  markCardPaid,
+  STATUS_LABELS,
+} from '../../lib/db/orders';
+import { formatPrice } from '../../lib/format';
+import { retrieveCheckoutSession, stripeConfigured } from '../../lib/stripe';
+
+export const prerender = false;
+
+const publicId = Astro.url.searchParams.get('order') ?? '';
+let order = await getOrderByPublicId(publicId);
+if (!order) return Astro.rewrite('/404');
+
+// Returning from Stripe: confirm payment with Stripe itself, not from the URL.
+if (order.paymentMethod === 'card' && order.status === 'pending' && order.stripeSessionId && stripeConfigured()) {
+  try {
+    const session = await retrieveCheckoutSession(order.stripeSessionId);
+    if (session.payment_status === 'paid' && session.client_reference_id === order.publicId) {
+      await markCardPaid(order.publicId);
+      order = (await getOrderByPublicId(publicId)) ?? order;
+    }
+  } catch (error) {
+    console.error('Could not confirm payment', error);
+  }
+}
+
+const items = await listOrderItems(order.id);
+const placed = order.status === 'paid' || order.status === 'awaiting_collection' || order.status === 'collected';
+const waiting = order.status === 'pending';
+---
+
+<BaseLayout title={`Order ${order.number}`} description="Your demo order." noindex>
+  {placed && <ClearCart client:load />}
+  <section class="container-wide pb-24 pt-12 md:pb-40 md:pt-20">
+    <p class="label">Demo order</p>
+    <h1 class="mt-6 font-heading text-display font-semibold">
+      {placed ? 'Order placed.' : waiting ? 'Payment pending.' : 'Order not completed.'}
+    </h1>
+    <p class="mt-6 max-w-[56ch] text-lead text-muted">
+      {
+        placed
+          ? `Thank you, ${order.customerName}. This was a demonstration, so no goods will be sent and no real money moved.`
+          : waiting
+            ? 'We have not received confirmation of the card payment yet. Refresh this page in a moment.'
+            : 'This order was cancelled.'
+      }
+    </p>
+
+    <div class="mt-14 grid gap-12 md:grid-cols-12">
+      <dl class="border-t border-charcoal md:col-span-4">
+        <div class="border-b border-line py-4"><dt class="label text-muted">Order number</dt><dd class="mt-1 font-heading text-h3">{order.number}</dd></div>
+        <div class="border-b border-line py-4"><dt class="label text-muted">Status</dt><dd class="mt-1">{STATUS_LABELS[order.status]}</dd></div>
+        <div class="border-b border-line py-4"><dt class="label text-muted">Payment</dt><dd class="mt-1">{order.paymentMethod === 'card' ? 'Card (Stripe test mode)' : 'Cash on collection'}</dd></div>
+      </dl>
+
+      <div class="md:col-span-7 md:col-start-6">
+        <table class="w-full text-left text-[0.9375rem]">
+          <caption class="sr-only">Items in this order</caption>
+          <thead class="label text-muted">
+            <tr class="border-b border-charcoal">
+              <th scope="col" class="py-3 pr-4 font-medium">Item</th>
+              <th scope="col" class="py-3 pr-4 text-right font-medium">Qty</th>
+              <th scope="col" class="py-3 text-right font-medium">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              items.map((i) => (
+                <tr class="border-b border-line">
+                  <td class="py-3 pr-4">{i.name}</td>
+                  <td class="py-3 pr-4 text-right tabular-nums">{i.qty}</td>
+                  <td class="py-3 text-right tabular-nums">{formatPrice(i.unitPriceCents * i.qty)}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" colspan="2" class="py-4 pr-4 text-right font-semibold">Total</th>
+              <td class="py-4 text-right font-heading text-h3 tabular-nums">{formatPrice(order.totalCents)}</td>
+            </tr>
+          </tfoot>
+        </table>
+        <div class="mt-10 flex flex-wrap gap-4">
+          <a href="/products" class="btn btn-primary">Keep browsing</a>
+          <a href="/" class="btn btn-outline">Home</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

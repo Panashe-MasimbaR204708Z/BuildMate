@@ -1,0 +1,105 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  /** Pathname prefix of the current section, for the active nav state. */
+  section?: string;
+  flash?: string | undefined;
+}
+
+const { title, section = '', flash } = Astro.props;
+
+const nav = [
+  { href: '/admin', label: 'Dashboard', match: '/admin' },
+  { href: '/admin/products', label: 'Products', match: '/admin/products' },
+  { href: '/admin/orders', label: 'Orders', match: '/admin/orders' },
+  { href: '/admin/messages', label: 'Messages', match: '/admin/messages' },
+  { href: '/admin/content', label: 'Content', match: '/admin/content' },
+];
+const active = (m: string) => (m === '/admin' ? section === '/admin' : section.startsWith(m));
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} | BuildMate admin (demo)</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="bg-paper">
+    <a href="#main" class="sr-only-focusable fixed left-4 top-4 z-50 bg-charcoal px-4 py-3 text-paper">Skip to content</a>
+    <div class="bg-charcoal text-stone" role="note">
+      <p class="container-wide py-2.5 text-[0.8125rem] leading-snug">
+        <span class="font-semibold text-paper">Demo admin.</span>{' '}
+        You are signed in with a one-click demo session. Changes affect sample data only. Use Reset on the dashboard to
+        restore it.
+      </p>
+    </div>
+
+    <div class="lg:grid lg:min-h-[calc(100dvh-2.5rem)] lg:grid-cols-[15rem_1fr]">
+      <aside class="border-b border-line lg:border-b-0 lg:border-r">
+        <div class="flex items-center justify-between gap-4 px-5 py-5 lg:block lg:px-6 lg:py-8">
+          <a href="/admin" class="font-heading text-[1.5rem] font-semibold leading-none tracking-tight">
+            BuildMate<span class="text-ember" aria-hidden="true">.</span>
+            <span class="label mt-2 block text-muted">Admin</span>
+          </a>
+          <form method="post" action="/api/admin/logout" class="lg:mt-8">
+            <button type="submit" class="min-h-11 text-sm underline decoration-ember decoration-2 underline-offset-4 hover:decoration-4">
+              Sign out
+            </button>
+          </form>
+        </div>
+        <nav aria-label="Admin" class="px-3 pb-2 lg:px-3 lg:pb-8">
+          <ul class="flex flex-wrap gap-x-1 lg:block">
+            {
+              nav.map((n) => (
+                <li>
+                  <a
+                    href={n.href}
+                    aria-current={active(n.match) ? 'page' : undefined}
+                    class="admin-nav flex min-h-11 items-center px-3 text-[0.9375rem]"
+                    data-active={active(n.match)}
+                  >
+                    {n.label}
+                  </a>
+                </li>
+              ))
+            }
+            <li class="lg:mt-6 lg:border-t lg:border-line lg:pt-4">
+              <a href="/" class="admin-nav flex min-h-11 items-center px-3 text-[0.9375rem]">View site</a>
+            </li>
+          </ul>
+        </nav>
+      </aside>
+
+      <main id="main" tabindex="-1" class="min-w-0 px-5 py-10 md:px-10 lg:px-14 lg:py-14">
+        {
+          flash && (
+            <p role="status" class="mb-8 border-l-4 border-ember bg-wash px-4 py-3 text-sm">
+              {flash}
+            </p>
+          )
+        }
+        <slot />
+      </main>
+    </div>
+  </body>
+</html>
+
+<style>
+  .admin-nav {
+    position: relative;
+    border-left: 3px solid transparent;
+  }
+  .admin-nav:hover {
+    background: var(--color-wash);
+  }
+  .admin-nav[data-active='true'] {
+    border-left-color: var(--color-ember);
+    font-weight: 600;
+    background: var(--color-wash);
+  }
+</style>

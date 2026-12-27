@@ -1,0 +1,39 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { denyUnlessAdmin } from '../../lib/auth/admin';
+import { listMessages } from '../../lib/db/admin-stats';
+
+export const prerender = false;
+
+const denied = denyUnlessAdmin(Astro.locals, 'page');
+if (denied) return denied;
+
+const messages = await listMessages();
+---
+
+<AdminLayout title="Messages" section="/admin/messages">
+  <p class="label text-muted">Inbox</p>
+  <h1 class="mt-3 font-heading text-h1 font-semibold">Messages</h1>
+  <p class="mt-4 max-w-[56ch] text-muted">Sent through the contact form. Nothing is emailed in this demo.</p>
+
+  {
+    messages.length === 0 ? (
+      <p class="mt-12 text-muted">No messages yet.</p>
+    ) : (
+      <ul class="mt-12 max-w-3xl border-t border-charcoal">
+        {messages.map((m) => (
+          <li class="border-b border-line py-6">
+            <p class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <span class="font-heading text-h3">{m.topic}</span>
+              <time class="text-sm text-muted" datetime={m.createdAt.replace(' ', 'T') + 'Z'}>{m.createdAt} UTC</time>
+            </p>
+            <p class="mt-1 text-sm text-muted">
+              {m.name}, <a class="link" href={`mailto:${m.email}`}>{m.email}</a>
+            </p>
+            <p class="mt-4 whitespace-pre-line">{m.message}</p>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</AdminLayout>

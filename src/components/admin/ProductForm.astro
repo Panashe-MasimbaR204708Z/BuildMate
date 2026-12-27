@@ -1,0 +1,126 @@
+---
+import { CATEGORIES } from '../../lib/categories';
+import { allPhotos } from '../../lib/photos';
+import type { ProductFormValues } from '../../lib/validation/product';
+
+interface Props {
+  values: ProductFormValues;
+  errors: Partial<Record<keyof ProductFormValues, string>>;
+  submitLabel: string;
+}
+const { values, errors, submitLabel } = Astro.props;
+const photos = allPhotos();
+
+const err = (k: keyof ProductFormValues) => errors[k];
+const describedBy = (k: keyof ProductFormValues) => (errors[k] ? `err-${k}` : undefined);
+---
+
+<form method="post" class="grid gap-x-10 gap-y-8 md:grid-cols-2" novalidate>
+  {
+    Object.keys(errors).length > 0 && (
+      <p role="alert" class="border-l-4 border-ember bg-wash px-4 py-3 text-sm md:col-span-2">
+        Some fields need attention. They are marked below.
+      </p>
+    )
+  }
+
+  <div class="md:col-span-2">
+    <label for="name" class="label block">Name</label>
+    <input id="name" name="name" class="field" value={values.name} maxlength="120" required aria-invalid={err('name') ? 'true' : undefined} aria-describedby={describedBy('name')} />
+    {err('name') && <p id="err-name" class="mt-2 text-sm font-medium">{err('name')}</p>}
+  </div>
+
+  <div>
+    <label for="slug" class="label block">Web address</label>
+    <input id="slug" name="slug" class="field" value={values.slug} maxlength="80" required aria-invalid={err('slug') ? 'true' : undefined} aria-describedby={err('slug') ? 'err-slug' : 'hint-slug'} />
+    <p id="hint-slug" class="mt-2 text-sm text-muted">Shown as /products/{values.slug || 'your-address'}</p>
+    {err('slug') && <p id="err-slug" class="mt-1 text-sm font-medium">{err('slug')}</p>}
+  </div>
+
+  <div>
+    <label for="category" class="label block">Category</label>
+    <select id="category" name="category" class="field" required aria-invalid={err('category') ? 'true' : undefined} aria-describedby={describedBy('category')}>
+      <option value="" disabled selected={!values.category}>Choose one</option>
+      {CATEGORIES.map((c) => <option value={c.slug} selected={values.category === c.slug}>{c.name}</option>)}
+    </select>
+    {err('category') && <p id="err-category" class="mt-2 text-sm font-medium">{err('category')}</p>}
+  </div>
+
+  <div class="md:col-span-2">
+    <label for="summary" class="label block">Summary</label>
+    <input id="summary" name="summary" class="field" value={values.summary} maxlength="200" required aria-invalid={err('summary') ? 'true' : undefined} aria-describedby={describedBy('summary')} />
+    {err('summary') && <p id="err-summary" class="mt-2 text-sm font-medium">{err('summary')}</p>}
+  </div>
+
+  <div class="md:col-span-2">
+    <label for="description" class="label block">Description</label>
+    <textarea id="description" name="description" class="field resize-y" rows="4" maxlength="1200" required aria-invalid={err('description') ? 'true' : undefined} aria-describedby={describedBy('description')}>{values.description}</textarea>
+    {err('description') && <p id="err-description" class="mt-2 text-sm font-medium">{err('description')}</p>}
+  </div>
+
+  <div>
+    <label for="price" class="label block">Price (USD)</label>
+    <input id="price" name="price" class="field tabular-nums" value={values.price} inputmode="decimal" required aria-invalid={err('price') ? 'true' : undefined} aria-describedby={describedBy('price')} />
+    {err('price') && <p id="err-price" class="mt-2 text-sm font-medium">{err('price')}</p>}
+  </div>
+
+  <div>
+    <label for="unit" class="label block">Unit</label>
+    <input id="unit" name="unit" class="field" value={values.unit} maxlength="30" placeholder="each, per sheet, per 100" required aria-invalid={err('unit') ? 'true' : undefined} aria-describedby={describedBy('unit')} />
+    {err('unit') && <p id="err-unit" class="mt-2 text-sm font-medium">{err('unit')}</p>}
+  </div>
+
+  <div>
+    <label for="volume" class="label block">Volume per unit (cubic feet)</label>
+    <input id="volume" name="volume" class="field tabular-nums" value={values.volume} inputmode="decimal" aria-invalid={err('volume') ? 'true' : undefined} aria-describedby={err('volume') ? 'err-volume' : 'hint-volume'} />
+    <p id="hint-volume" class="mt-2 text-sm text-muted">Optional. Used on invoices in Phase 3.</p>
+    {err('volume') && <p id="err-volume" class="mt-1 text-sm font-medium">{err('volume')}</p>}
+  </div>
+
+  <div>
+    <label for="sortOrder" class="label block">Sort order</label>
+    <input id="sortOrder" name="sortOrder" class="field tabular-nums" value={values.sortOrder} inputmode="numeric" required aria-invalid={err('sortOrder') ? 'true' : undefined} aria-describedby={describedBy('sortOrder')} />
+    {err('sortOrder') && <p id="err-sortOrder" class="mt-2 text-sm font-medium">{err('sortOrder')}</p>}
+  </div>
+
+  <div class="md:col-span-2">
+    <label for="specs" class="label block">Specification</label>
+    <textarea id="specs" name="specs" class="field resize-y font-mono text-sm" rows="5" aria-invalid={err('specs') ? 'true' : undefined} aria-describedby={err('specs') ? 'err-specs' : 'hint-specs'}>{values.specs}</textarea>
+    <p id="hint-specs" class="mt-2 text-sm text-muted">One per line, as Label: value</p>
+    {err('specs') && <p id="err-specs" class="mt-1 text-sm font-medium">{err('specs')}</p>}
+  </div>
+
+  <div class="md:col-span-2">
+    <label for="imageKey" class="label block">Photo</label>
+    <div class="flex flex-wrap items-end gap-6">
+      <select id="imageKey" name="imageKey" class="field max-w-md flex-1" required aria-invalid={err('imageKey') ? 'true' : undefined} aria-describedby={describedBy('imageKey')}>
+        <option value="" disabled selected={!values.imageKey}>Choose a photo</option>
+        {photos.map(([key, p]) => <option value={key} selected={values.imageKey === key}>{key}: {p.alt}</option>)}
+      </select>
+      {
+        values.imageKey && photos.some(([k]) => k === values.imageKey) && (
+          <img src={`/img/${values.imageKey}-480.webp`} alt="" width="96" height="96" class="size-24 object-cover" />
+        )
+      }
+    </div>
+    {err('imageKey') && <p id="err-imageKey" class="mt-2 text-sm font-medium">{err('imageKey')}</p>}
+  </div>
+
+  <fieldset class="md:col-span-2">
+    <legend class="label mb-3">Visibility</legend>
+    <div class="flex flex-wrap gap-x-10 gap-y-3">
+      <label class="flex min-h-11 items-center gap-3">
+        <input type="checkbox" name="isActive" class="size-5 accent-ember" checked={values.isActive} />
+        Visible in the shop
+      </label>
+      <label class="flex min-h-11 items-center gap-3">
+        <input type="checkbox" name="isFeatured" class="size-5 accent-ember" checked={values.isFeatured} />
+        Featured on the home page
+      </label>
+    </div>
+  </fieldset>
+
+  <div class="md:col-span-2">
+    <button type="submit" name="intent" value="save" class="btn btn-primary">{submitLabel}</button>
+  </div>
+</form>

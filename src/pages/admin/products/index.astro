@@ -1,0 +1,63 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { denyUnlessAdmin } from '../../../lib/auth/admin';
+import { listAllProducts } from '../../../lib/db/products-admin';
+import { getCategory } from '../../../lib/categories';
+import { formatPrice } from '../../../lib/format';
+
+export const prerender = false;
+
+const denied = denyUnlessAdmin(Astro.locals, 'page');
+if (denied) return denied;
+
+const products = await listAllProducts();
+const q = Astro.url.searchParams;
+const flash = q.get('saved') ? 'Product saved.' : q.get('created') ? 'Product created.' : q.get('deleted') ? 'Product deleted.' : undefined;
+---
+
+<AdminLayout title="Products" section="/admin/products" flash={flash}>
+  <div class="flex flex-wrap items-end justify-between gap-6">
+    <div>
+      <p class="label text-muted">Catalogue</p>
+      <h1 class="mt-3 font-heading text-h1 font-semibold">Products</h1>
+    </div>
+    <a href="/admin/products/new" class="btn btn-primary">New product</a>
+  </div>
+
+  <div class="mt-10 overflow-x-auto">
+    <table class="w-full min-w-[40rem] text-left text-[0.9375rem]">
+      <caption class="sr-only">All products, including hidden ones</caption>
+      <thead class="label text-muted">
+        <tr class="border-b border-charcoal">
+          <th scope="col" class="w-16 py-3 pr-4 font-medium"><span class="sr-only">Photo</span></th>
+          <th scope="col" class="py-3 pr-4 font-medium">Name</th>
+          <th scope="col" class="py-3 pr-4 font-medium">Category</th>
+          <th scope="col" class="py-3 pr-4 text-right font-medium">Price</th>
+          <th scope="col" class="py-3 pl-4 font-medium">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          products.map((p) => (
+            <tr class="border-b border-line">
+              <td class="py-3 pr-4">
+                <img src={`/img/${p.imageKey}-480.webp`} alt="" width="48" height="48" class="size-12 object-cover" loading="lazy" />
+              </td>
+              <td class="py-3 pr-4">
+                <a href={`/admin/products/${p.id}`} class="link font-semibold">{p.name}</a>
+              </td>
+              <td class="py-3 pr-4">{getCategory(p.category)?.name}</td>
+              <td class="py-3 pr-4 text-right tabular-nums">
+                {formatPrice(p.priceCents)} <span class="text-muted">{p.unit}</span>
+              </td>
+              <td class="py-3 pl-4">
+                {p.isActive ? 'Visible' : <span class="font-semibold">Hidden</span>}
+                {p.isFeatured && <span class="text-muted">, featured</span>}
+              </td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+</AdminLayout>

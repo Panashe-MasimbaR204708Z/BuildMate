@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { cancelPendingCard, getOrderByPublicId } from '../../lib/db/orders';
+
+export const prerender = false;
+
+const publicId = Astro.url.searchParams.get('order') ?? '';
+const order = await getOrderByPublicId(publicId);
+if (!order) return Astro.rewrite('/404');
+await cancelPendingCard(order.publicId);
+---
+
+<BaseLayout title="Payment cancelled" noindex>
+  <section class="container-wide section">
+    <p class="label">Demo checkout</p>
+    <h1 class="mt-6 font-heading text-display font-semibold">Payment cancelled.</h1>
+    <p class="mt-6 max-w-[48ch] text-lead text-muted">Nothing was charged. Your cart is still saved, so you can try again.</p>
+    <div class="mt-10 flex flex-wrap gap-4">
+      <a href="/checkout" class="btn btn-primary">Back to checkout</a>
+      <a href="/cart" class="btn btn-outline">View cart</a>
+    </div>
+  </section>
+</BaseLayout>

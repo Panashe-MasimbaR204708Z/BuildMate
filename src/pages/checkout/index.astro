@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CheckoutForm from '../../components/react/CheckoutForm';
+import { stripeConfigured } from '../../lib/stripe';
+
+export const prerender = false;
+const cardEnabled = stripeConfigured();
+---
+
+<BaseLayout title="Checkout" description="Place a demo order. No real payment is taken." noindex>
+  <section class="container-wide pb-24 pt-12 md:pb-40 md:pt-20">
+    <p class="label">Demo checkout</p>
+    <h1 class="mt-6 font-heading text-display font-semibold">Checkout</h1>
+    <div class="mt-14 md:mt-20">
+      <CheckoutForm client:load cardEnabled={cardEnabled} />
+    </div>
+  </section>
+</BaseLayout>

@@ -47,7 +47,7 @@ await page.getByText('Summary').waitFor();
 const body = await page.locator('main').innerText();
 check('cart page lists product and sample', body.includes('Kiln-dried pine stud') && body.includes('Kiln Brick sample pot'));
 check('cart total is $9.70 + $4.50', body.includes('$14.20'), body.match(/\$\d+\.\d\d/g)?.join(' '));
-check('checkout is disabled in phase 1', await page.getByRole('button', { name: /Checkout/ }).isDisabled());
+check('cart links to checkout', (await page.getByRole('link', { name: /Checkout/ }).getAttribute('href')) === '/checkout');
 await page.getByRole('button', { name: 'Remove Kiln Brick sample pot' }).click();
 check('remove works', !(await page.locator('main').innerText()).includes('Kiln Brick sample pot'));
 

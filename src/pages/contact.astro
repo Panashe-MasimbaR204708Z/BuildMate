@@ -2,6 +2,10 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Picture from '../components/ui/Picture.astro';
 import ContactForm from '../components/react/ContactForm';
+import { getContent } from '../lib/content';
+
+export const prerender = false;
+const content = await getContent();
 ---
 
 <BaseLayout title="Contact" description="Send a message through the BuildMate demo contact form.">
@@ -21,11 +25,11 @@ import ContactForm from '../components/react/ContactForm';
         <dl class="mt-8 border-t border-charcoal">
           <div class="border-b border-line py-4">
             <dt class="label text-muted">Email</dt>
-            <dd class="mt-1">hello@buildmate.example</dd>
+            <dd class="mt-1">{content.contact_email}</dd>
           </div>
           <div class="border-b border-line py-4">
             <dt class="label text-muted">Address</dt>
-            <dd class="mt-1">12 Sample Yard, Exampleton</dd>
+            <dd class="mt-1">{content.contact_address}</dd>
           </div>
           <div class="border-b border-line py-4">
             <dt class="label text-muted">Note</dt>
