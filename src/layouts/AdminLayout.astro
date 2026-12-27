@@ -12,6 +12,7 @@ const { title, section = '', flash } = Astro.props;
 
 const nav = [
   { href: '/admin', label: 'Dashboard', match: '/admin' },
+  { href: '/admin/sales', label: 'Sales', match: '/admin/sales' },
   { href: '/admin/products', label: 'Products', match: '/admin/products' },
   { href: '/admin/orders', label: 'Orders', match: '/admin/orders' },
   { href: '/admin/messages', label: 'Messages', match: '/admin/messages' },
@@ -31,7 +32,7 @@ const active = (m: string) => (m === '/admin' ? section === '/admin' : section.s
   </head>
   <body class="bg-paper">
     <a href="#main" class="sr-only-focusable fixed left-4 top-4 z-50 bg-charcoal px-4 py-3 text-paper">Skip to content</a>
-    <div class="bg-charcoal text-stone" role="note">
+    <div class="no-print bg-charcoal text-stone" role="note">
       <p class="container-wide py-2.5 text-[0.8125rem] leading-snug">
         <span class="font-semibold text-paper">Demo admin.</span>{' '}
         You are signed in with a one-click demo session. Changes affect sample data only. Use Reset on the dashboard to
@@ -39,8 +40,8 @@ const active = (m: string) => (m === '/admin' ? section === '/admin' : section.s
       </p>
     </div>
 
-    <div class="lg:grid lg:min-h-[calc(100dvh-2.5rem)] lg:grid-cols-[15rem_1fr]">
-      <aside class="border-b border-line lg:border-b-0 lg:border-r">
+    <div class="lg:grid lg:min-h-[calc(100dvh-2.5rem)] lg:grid-cols-[15rem_1fr] print:block">
+      <aside class="no-print border-b border-line lg:border-b-0 lg:border-r">
         <div class="flex items-center justify-between gap-4 px-5 py-5 lg:block lg:px-6 lg:py-8">
           <a href="/admin" class="font-heading text-[1.5rem] font-semibold leading-none tracking-tight">
             BuildMate<span class="text-ember" aria-hidden="true">.</span>
@@ -78,7 +79,7 @@ const active = (m: string) => (m === '/admin' ? section === '/admin' : section.s
       <main id="main" tabindex="-1" class="min-w-0 px-5 py-10 md:px-10 lg:px-14 lg:py-14">
         {
           flash && (
-            <p role="status" class="mb-8 border-l-4 border-ember bg-wash px-4 py-3 text-sm">
+            <p role="status" class="no-print mb-8 border-l-4 border-ember bg-wash px-4 py-3 text-sm">
               {flash}
             </p>
           )

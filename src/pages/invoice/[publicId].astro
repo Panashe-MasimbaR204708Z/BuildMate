@@ -1,0 +1,149 @@
+---
+import '../../styles/global.css';
+import { getContent } from '../../lib/content';
+import { getOrderByPublicId, listOrderItems } from '../../lib/db/orders';
+import { formatPrice } from '../../lib/format';
+import { cuftToM3, formatNumber, lineVolume, M3_PER_CUFT, totalVolume } from '../../lib/units';
+
+export const prerender = false;
+
+const order = await getOrderByPublicId(Astro.params.publicId ?? '');
+const eligible = order && ['paid', 'awaiting_collection', 'collected'].includes(order.status);
+if (!order || !eligible) return Astro.rewrite('/404');
+
+const [items, content] = await Promise.all([listOrderItems(order.id), getContent()]);
+const invoiceNumber = order.number.replace(/^BM-/, 'INV-');
+const issued = order.createdAt.slice(0, 10);
+const volume = totalVolume(items.map((i) => ({ qty: i.qty, volumeCuft: i.volumeCuft })));
+const paymentLine =
+  order.status === 'paid'
+    ? 'Paid by card (Stripe test mode)'
+    : order.status === 'collected'
+      ? 'Paid in cash on collection'
+      : 'Payment due in cash on collection';
+const isAdminView = Astro.url.searchParams.get('from') === 'admin';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Invoice {invoiceNumber} | BuildMate demo</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="bg-wash print:bg-white">
+    <div class="no-print border-b border-line bg-paper">
+      <div class="mx-auto flex max-w-[56rem] flex-wrap items-center justify-between gap-4 px-5 py-3">
+        <a href={isAdminView ? `/admin/orders/${order.id}` : `/checkout/success?order=${order.publicId}`} class="link inline-flex min-h-11 items-center text-sm">
+          {isAdminView ? 'Back to the order' : 'Back to your order'}
+        </a>
+        <button type="button" class="btn btn-primary !min-h-11 !py-2" onclick="window.print()">Print invoice</button>
+      </div>
+    </div>
+
+    <main id="main" class="mx-auto my-8 max-w-[56rem] bg-white px-6 py-10 text-charcoal shadow-none sm:px-12 sm:py-14 print:my-0 print:max-w-none print:p-0">
+      <header class="flex flex-wrap items-start justify-between gap-6 border-b-2 border-charcoal pb-8">
+        <div>
+          <p class="font-heading text-[1.75rem] font-semibold leading-none tracking-tight">BuildMate<span class="text-ember">.</span></p>
+          <p class="mt-3 text-sm text-muted">{content.contact_address}<br />{content.contact_email}</p>
+        </div>
+        <div class="text-right">
+          <h1 class="font-heading text-h1 font-semibold">Invoice</h1>
+          <p class="mt-2 font-semibold tabular-nums">{invoiceNumber}</p>
+        </div>
+      </header>
+
+      <p class="mt-6 border border-charcoal px-4 py-2 text-sm">
+        <strong>Demo invoice.</strong> BuildMate is a fictional company. This document has no legal or tax value.
+      </p>
+
+      <section class="mt-10 grid gap-8 sm:grid-cols-2" aria-label="Invoice details">
+        <div>
+          <h2 class="label text-muted">Billed to</h2>
+          <p class="mt-2 font-semibold">{order.customerName}</p>
+          <p class="text-sm">{order.customerEmail}</p>
+        </div>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm sm:justify-self-end">
+          <dt class="text-muted">Invoice date</dt><dd class="tabular-nums">{issued}</dd>
+          <dt class="text-muted">Order</dt><dd class="tabular-nums">{order.number}</dd>
+          <dt class="text-muted">Payment</dt><dd>{paymentLine}</dd>
+        </dl>
+      </section>
+
+      <div class="mt-10 overflow-x-auto">
+        <table class="w-full min-w-[40rem] text-left text-[0.9375rem]">
+          <caption class="sr-only">Invoice lines with price and volume</caption>
+          <thead class="label text-muted">
+            <tr class="border-b-2 border-charcoal">
+              <th scope="col" class="py-3 pr-3 font-medium">Item</th>
+              <th scope="col" class="py-3 pr-3 text-right font-medium">Qty</th>
+              <th scope="col" class="py-3 pr-3 text-right font-medium">Unit price</th>
+              <th scope="col" class="py-3 pr-3 text-right font-medium">Amount</th>
+              <th scope="col" class="py-3 pr-3 text-right font-medium">Volume (ft³)</th>
+              <th scope="col" class="py-3 text-right font-medium">Volume (m³)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              items.map((i) => {
+                const v = lineVolume({ qty: i.qty, volumeCuft: i.volumeCuft });
+                return (
+                  <tr class="border-b border-line align-top">
+                    <td class="py-3 pr-3">{i.name}<span class="block text-sm text-muted">{i.unit}</span></td>
+                    <td class="py-3 pr-3 text-right tabular-nums">{i.qty}</td>
+                    <td class="py-3 pr-3 text-right tabular-nums">{formatPrice(i.unitPriceCents)}</td>
+                    <td class="py-3 pr-3 text-right tabular-nums">{formatPrice(i.unitPriceCents * i.qty)}</td>
+                    <td class="py-3 pr-3 text-right tabular-nums">{v ? formatNumber(v.cuft, 3) : <span aria-label="not recorded">–</span>}</td>
+                    <td class="py-3 text-right tabular-nums">{v ? formatNumber(v.m3, 3) : <span aria-label="not recorded">–</span>}</td>
+                  </tr>
+                );
+              })
+            }
+          </tbody>
+          <tfoot>
+            <tr class="border-t-2 border-charcoal">
+              <th scope="row" colspan="3" class="py-4 pr-3 text-right font-semibold">Total due</th>
+              <td class="py-4 pr-3 text-right font-heading text-h3 tabular-nums">{formatPrice(order.totalCents)}</td>
+              <td class="py-4 pr-3 text-right font-semibold tabular-nums">{formatNumber(volume.cuft, 3)}</td>
+              <td class="py-4 text-right font-semibold tabular-nums">{formatNumber(volume.m3, 3)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <section class="mt-8 grid gap-4 text-sm text-muted" aria-label="Notes">
+        <p>
+          Total volume: {formatNumber(volume.cuft, 3)} ft³ = {formatNumber(cuftToM3(volume.cuft), 3)} m³. Conversion: 1 ft³ =
+          {' '}{formatNumber(M3_PER_CUFT, 7)} m³ (0.3048 m cubed). Totals are converted from the exact sum of cubic feet, so
+          they can differ in the last digit from adding the rounded lines.
+        </p>
+        {
+          volume.linesWithoutVolume > 0 && (
+            <p>A dash means no volume is recorded for the item, for example paint sample pots. It is left out of the total volume.</p>
+          )
+        }
+        <p>Tax and delivery are not part of this demo.</p>
+      </section>
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  @page {
+    margin: 14mm;
+  }
+  @media print {
+    body {
+      background: #fff;
+    }
+    main {
+      color: #000;
+    }
+    tr,
+    section {
+      break-inside: avoid;
+    }
+  }
+</style>

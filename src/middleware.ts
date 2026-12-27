@@ -10,6 +10,8 @@ function isAdminArea(path: string) {
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
   const adminArea = isAdminArea(pathname);
+  // Pages that show one customer's order are never cached or indexed.
+  const privatePage = adminArea || pathname.startsWith('/invoice/') || pathname.startsWith('/checkout/');
   context.locals.admin = false;
 
   // Block cross-site writes to JSON endpoints. (Astro already checks form posts.)
@@ -45,7 +47,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     headers.set('X-Frame-Options', 'DENY');
     headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
     headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-    if (adminArea) {
+    if (privatePage) {
       headers.set('Cache-Control', 'no-store');
       headers.set('X-Robots-Tag', 'noindex, nofollow');
     }

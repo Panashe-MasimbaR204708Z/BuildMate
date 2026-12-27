@@ -87,6 +87,14 @@ const actionLabel: Partial<Record<OrderStatus, string>> = {
     </table>
   </div>
 
+  {
+    ['paid', 'awaiting_collection', 'collected'].includes(order.status) && (
+      <p class="mt-8">
+        <a href={`/invoice/${order.publicId}?from=admin`} class="btn btn-outline">Open invoice</a>
+      </p>
+    )
+  }
+
   {error && <p role="alert" class="mt-8 border-l-4 border-ember bg-wash px-4 py-3 text-sm">{error}</p>}
 
   {

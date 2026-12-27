@@ -45,11 +45,17 @@ await page.getByRole('radio', { name: /Pay on collection/ }).check();
 await page.getByRole('button', { name: 'Place demo order' }).click();
 await page.getByRole('heading', { name: 'Order placed.' }).waitFor();
 await scan('/checkout/success');
+const invoiceHref = await page.getByRole('link', { name: 'View invoice' }).getAttribute('href');
+await visit(invoiceHref);
 
 await page.goto(`${base}/admin/login`, { waitUntil: 'networkidle' });
 await page.getByRole('button', { name: 'Enter the demo admin' }).click();
 await page.waitForURL('**/admin');
-for (const path of ['/admin', '/admin/products', '/admin/products/p-timber-stud-2x4', '/admin/products/new', '/admin/orders', '/admin/orders/1', '/admin/content', '/admin/messages']) await visit(path);
+await page.goto(base + '/admin/sales', { waitUntil: 'networkidle' });
+await page.getByRole('button', { name: 'Add sample sales history' }).click();
+await page.getByText('Sample sales history added').waitFor();
+await scan('/admin/sales (with sample history)');
+for (const path of ['/admin/sales?date=2020-01-01', '/admin', '/admin/products', '/admin/products/p-timber-stud-2x4', '/admin/products/new', '/admin/orders', '/admin/orders/1', '/admin/content', '/admin/messages']) await visit(path);
 
 await browser.close();
 process.exit(total ? 1 : 0);

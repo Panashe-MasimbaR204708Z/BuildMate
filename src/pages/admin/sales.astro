@@ -1,0 +1,196 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { denyUnlessAdmin } from '../../lib/auth/admin';
+import { addDays, formatLongDate, formatShortDate, isIsoDate, todayUtc } from '../../lib/dates';
+import { getDaySummary, getRecentDays, getTopItems } from '../../lib/db/sales';
+import { formatPrice } from '../../lib/format';
+import { cuftToM3, formatNumber } from '../../lib/units';
+
+export const prerender = false;
+
+const denied = denyUnlessAdmin(Astro.locals, 'page');
+if (denied) return denied;
+
+const today = todayUtc();
+const requested = Astro.url.searchParams.get('date');
+const date = isIsoDate(requested) && requested <= today ? requested : today;
+
+const [summary, top, recent] = await Promise.all([getDaySummary(date), getTopItems(date, 5), getRecentDays(date, 7)]);
+
+const flash = Astro.url.searchParams.get('sample') ? 'Sample sales history added for the last seven days.' : undefined;
+const average = summary.orders ? Math.round(summary.totalCents / summary.orders) : 0;
+const share = (cents: number) => (summary.totalCents ? (cents / summary.totalCents) * 100 : 0);
+const methods = [
+  { label: 'Card', orders: summary.cardOrders, cents: summary.cardCents },
+  { label: 'Cash', orders: summary.cashOrders, cents: summary.cashCents },
+];
+const maxDay = Math.max(1, ...recent.map((d) => d.totalCents));
+const prev = addDays(date, -1);
+const next = addDays(date, 1);
+const link = (d: string) => `/admin/sales?date=${d}`;
+---
+
+<AdminLayout title="Sales" section="/admin/sales" flash={flash}>
+  <div class="flex flex-wrap items-end justify-between gap-6">
+    <div>
+      <p class="label text-muted">Reports</p>
+      <h1 class="mt-3 font-heading text-h1 font-semibold">Daily sales</h1>
+    </div>
+    <div class="no-print flex flex-wrap gap-3">
+      <button type="button" class="btn btn-outline" onclick="window.print()">Print summary</button>
+    </div>
+  </div>
+
+  <nav aria-label="Choose a day" class="no-print mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-line py-3">
+    <a href={link(prev)} class="link inline-flex min-h-11 items-center">Previous day</a>
+    <form method="get" class="flex flex-wrap items-center gap-3">
+      <label for="date" class="label">Day (UTC)</label>
+      <input id="date" name="date" type="date" value={date} max={today} class="field !min-h-11 !w-auto !py-1" />
+      <button type="submit" class="min-h-11 px-2 underline decoration-ember decoration-2 underline-offset-4 hover:decoration-4">Show</button>
+    </form>
+    {date < today ? <a href={link(next)} class="link inline-flex min-h-11 items-center">Next day</a> : <span class="inline-flex min-h-11 items-center text-muted">Next day</span>}
+    {date !== today && <a href={link(today)} class="link inline-flex min-h-11 items-center">Today</a>}
+  </nav>
+
+  <section class="mt-12" aria-labelledby="day-title">
+    <h2 id="day-title" class="label text-muted">{formatLongDate(date)} (UTC)</h2>
+    <p class="mt-4 font-heading text-display font-semibold tabular-nums" aria-label={`Total sales ${formatPrice(summary.totalCents)}`}>
+      {formatPrice(summary.totalCents)}
+    </p>
+    <p class="mt-2 text-muted">Total sales</p>
+
+    <ul class="mt-10 grid gap-px border-y border-line bg-line sm:grid-cols-3">
+      <li class="bg-paper py-5 pr-6 sm:px-6 sm:first:pl-0">
+        <span class="label block text-muted">Orders</span>
+        <span class="mt-2 block font-heading text-h2 font-semibold tabular-nums">{summary.orders}</span>
+      </li>
+      <li class="bg-paper py-5 pr-6 sm:px-6">
+        <span class="label block text-muted">Average order</span>
+        <span class="mt-2 block font-heading text-h2 font-semibold tabular-nums">{formatPrice(average)}</span>
+      </li>
+      <li class="bg-paper py-5 pr-6 sm:px-6">
+        <span class="label block text-muted">Volume sold</span>
+        <span class="mt-2 block font-heading text-h2 font-semibold tabular-nums">{formatNumber(cuftToM3(summary.volumeCuft), 3)} m³</span>
+        <span class="block text-sm text-muted tabular-nums">{formatNumber(summary.volumeCuft, 3)} ft³</span>
+      </li>
+    </ul>
+  </section>
+
+  <div class="mt-16 grid gap-x-16 gap-y-14 xl:grid-cols-2">
+    <section aria-labelledby="method-title">
+      <h2 id="method-title" class="font-heading text-h3">Cash and card</h2>
+      <table class="mt-4 w-full text-left text-[0.9375rem]">
+        <thead class="label text-muted">
+          <tr class="border-b border-charcoal">
+            <th scope="col" class="py-3 pr-4 font-medium">Method</th>
+            <th scope="col" class="py-3 pr-4 text-right font-medium">Orders</th>
+            <th scope="col" class="py-3 pr-4 text-right font-medium">Sales</th>
+            <th scope="col" class="py-3 text-right font-medium">Share</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            methods.map((m) => (
+              <tr class="border-b border-line align-top">
+                <th scope="row" class="py-3 pr-4 font-semibold">
+                  {m.label}
+                  <span class="mt-2 block h-2 bg-wash" aria-hidden="true">
+                    <span class="block h-2 bg-ember" style={`width:${share(m.cents).toFixed(1)}%`} />
+                  </span>
+                </th>
+                <td class="py-3 pr-4 text-right tabular-nums">{m.orders}</td>
+                <td class="py-3 pr-4 text-right tabular-nums">{formatPrice(m.cents)}</td>
+                <td class="py-3 text-right tabular-nums">{formatNumber(share(m.cents), 1)}%</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="top-title">
+      <h2 id="top-title" class="font-heading text-h3">Top items</h2>
+      {
+        top.length === 0 ? (
+          <p class="mt-4 text-muted">No sales on this day.</p>
+        ) : (
+          <table class="mt-4 w-full text-left text-[0.9375rem]">
+            <thead class="label text-muted">
+              <tr class="border-b border-charcoal">
+                <th scope="col" class="w-8 py-3 pr-2 font-medium">#</th>
+                <th scope="col" class="py-3 pr-4 font-medium">Item</th>
+                <th scope="col" class="py-3 pr-4 text-right font-medium">Sold</th>
+                <th scope="col" class="py-3 text-right font-medium">Sales</th>
+              </tr>
+            </thead>
+            <tbody>
+              {top.map((t, i) => (
+                <tr class="border-b border-line">
+                  <td class="py-3 pr-2 tabular-nums text-muted">{i + 1}</td>
+                  <td class="py-3 pr-4">{t.name}<span class="block text-sm text-muted">{t.unit}</span></td>
+                  <td class="py-3 pr-4 text-right tabular-nums">{t.qty}</td>
+                  <td class="py-3 text-right tabular-nums">{formatPrice(t.revenueCents)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )
+      }
+    </section>
+  </div>
+
+  <section class="mt-16" aria-labelledby="week-title">
+    <h2 id="week-title" class="font-heading text-h3">Seven days to {formatShortDate(date)}</h2>
+    <table class="mt-4 w-full max-w-3xl text-left text-[0.9375rem]">
+      <thead class="label text-muted">
+        <tr class="border-b border-charcoal">
+          <th scope="col" class="py-3 pr-4 font-medium">Day (UTC)</th>
+          <th scope="col" class="w-1/2 py-3 pr-4 font-medium"><span class="sr-only">Chart</span></th>
+          <th scope="col" class="py-3 pr-4 text-right font-medium">Orders</th>
+          <th scope="col" class="py-3 text-right font-medium">Sales</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          recent.map((d) => (
+            <tr class="border-b border-line" aria-current={d.date === date ? 'date' : undefined}>
+              <th scope="row" class="py-3 pr-4 font-normal">
+                <a href={link(d.date)} class:list={['link', d.date === date && 'font-semibold']}>{formatShortDate(d.date)}</a>
+              </th>
+              <td class="py-3 pr-4" aria-hidden="true">
+                <span class="block h-3 bg-wash"><span class="block h-3 bg-charcoal" style={`width:${((d.totalCents / maxDay) * 100).toFixed(1)}%`} /></span>
+              </td>
+              <td class="py-3 pr-4 text-right tabular-nums">{d.orders}</td>
+              <td class="py-3 text-right tabular-nums">{formatPrice(d.totalCents)}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </section>
+
+  <section class="mt-16 grid max-w-4xl gap-10 border-t border-line pt-8 md:grid-cols-2" aria-label="About these figures">
+    <div>
+      <h2 class="font-heading text-h3">What is counted</h2>
+      <p class="mt-3 text-sm text-muted">
+        Orders paid by card, and cash orders from the moment they are placed. Cancelled orders and card orders still
+        waiting for payment are left out. A day is the UTC day on which the order was placed.
+        {
+          (summary.excludedCancelled > 0 || summary.excludedPending > 0) && (
+            <span> Left out on this day: {summary.excludedCancelled} cancelled, {summary.excludedPending} awaiting card payment.</span>
+          )
+        }
+      </p>
+    </div>
+    <div class="no-print">
+      <h2 class="font-heading text-h3">Sample history</h2>
+      <p class="mt-3 text-sm text-muted">
+        Adds about thirty invented orders over the last seven days, so the report has something to show. Running it
+        again replaces them. Reset on the dashboard removes them.
+      </p>
+      <form method="post" action="/api/admin/sample-sales">
+        <button type="submit" class="btn btn-outline mt-4">Add sample sales history</button>
+      </form>
+    </div>
+  </section>
+</AdminLayout>

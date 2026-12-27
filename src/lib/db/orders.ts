@@ -116,7 +116,7 @@ export async function getOrderById(id: number): Promise<Order | null> {
 }
 
 export async function listOrders(limit = 100): Promise<Order[]> {
-  const { results } = await env.DB.prepare(`SELECT ${COLUMNS} FROM orders ORDER BY id DESC LIMIT ?1`)
+  const { results } = await env.DB.prepare(`SELECT ${COLUMNS} FROM orders ORDER BY created_at DESC, id DESC LIMIT ?1`)
     .bind(limit)
     .all<OrderRow>();
   return results.map(toOrder);

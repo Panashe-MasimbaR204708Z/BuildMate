@@ -2,6 +2,7 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { denyUnlessAdmin } from '../../lib/auth/admin';
 import { getDashboardStats } from '../../lib/db/admin-stats';
+import { getTodayTotal } from '../../lib/db/sales';
 import { listOrders, STATUS_LABELS } from '../../lib/db/orders';
 import { formatPrice } from '../../lib/format';
 import { stripeConfigured } from '../../lib/stripe';
@@ -11,11 +12,12 @@ export const prerender = false;
 const denied = denyUnlessAdmin(Astro.locals, 'page');
 if (denied) return denied;
 
-const [stats, recent] = await Promise.all([getDashboardStats(), listOrders(5)]);
+const [stats, recent, today] = await Promise.all([getDashboardStats(), listOrders(5), getTodayTotal()]);
 const flash = Astro.url.searchParams.get('reset') ? 'Sample data restored: products, content, orders and messages.' : undefined;
 const cardReady = stripeConfigured();
 
 const tiles = [
+  { label: 'Sales today', value: formatPrice(today.totalCents), note: `${today.orders} orders, UTC day`, href: '/admin/sales' },
   { label: 'Products', value: stats.products, note: `${stats.activeProducts} visible in the shop`, href: '/admin/products' },
   { label: 'Orders', value: stats.orders, note: `${stats.openCashOrders} awaiting cash collection`, href: '/admin/orders' },
   { label: 'Messages', value: stats.messages, note: 'From the contact form', href: '/admin/messages' },
@@ -26,13 +28,13 @@ const tiles = [
   <p class="label text-muted">Overview</p>
   <h1 class="mt-3 font-heading text-h1 font-semibold">Dashboard</h1>
 
-  <ul class="mt-12 grid gap-px border-y border-line bg-line sm:grid-cols-3">
+  <ul class="mt-12 grid gap-px border-y border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
     {
       tiles.map((t) => (
         <li class="bg-paper">
           <a href={t.href} class="block py-6 pr-6 transition-colors hover:bg-wash sm:px-6">
             <span class="label block text-muted">{t.label}</span>
-            <span class="mt-3 block font-heading text-[3.5rem] font-semibold leading-none tabular-nums">{t.value}</span>
+            <span class="mt-3 block font-heading text-[2.75rem] font-semibold leading-none tabular-nums">{t.value}</span>
             <span class="mt-2 block text-sm text-muted">{t.note}</span>
           </a>
         </li>

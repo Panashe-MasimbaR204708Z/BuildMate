@@ -87,8 +87,9 @@ const waiting = order.status === 'pending';
           </tfoot>
         </table>
         <div class="mt-10 flex flex-wrap gap-4">
-          <a href="/products" class="btn btn-primary">Keep browsing</a>
-          <a href="/" class="btn btn-outline">Home</a>
+          {placed && <a href={`/invoice/${order.publicId}`} class="btn btn-primary">View invoice</a>}
+          <a href="/products" class="btn btn-outline">Keep browsing</a>
+          <a href="/" class="link inline-flex min-h-[3.25rem] items-center">Home</a>
         </div>
       </div>
     </div>
