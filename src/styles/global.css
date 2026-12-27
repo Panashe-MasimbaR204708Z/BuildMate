@@ -225,6 +225,26 @@
     outline: 2px solid var(--color-ember);
     outline-offset: 4px;
   }
+  /* Boxed variant for multi-line inputs in tight panels. Padding keeps text and caret off the border,
+     and the focus ring sits close enough not to touch the label above. */
+  .field-box {
+    width: 100%;
+    padding: 0.75rem 0.875rem;
+    background: var(--color-paper);
+    border: 1.5px solid var(--color-charcoal);
+    border-radius: 2px;
+    font: inherit;
+    color: inherit;
+    font-variant-ligatures: no-contextual;
+  }
+  .field-box::placeholder {
+    color: var(--color-muted);
+  }
+  .field-box:focus-visible {
+    outline: 2px solid var(--color-ember);
+    outline-offset: 1px;
+    border-color: var(--color-charcoal);
+  }
   .field[aria-invalid='true'] {
     border-bottom-color: var(--color-ember);
     border-bottom-width: 3px;

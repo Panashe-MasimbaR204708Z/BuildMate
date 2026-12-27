@@ -242,10 +242,10 @@ export default function ChatPanel() {
               </div>
 
               <form onSubmit={onSubmit} className="border-t border-line px-6 py-4">
-                <label htmlFor="chat-input" className="label block">
+                <label htmlFor="chat-input" className="label mb-2.5 block">
                   Your question
                 </label>
-                <div className="flex items-end gap-3">
+                <div className="flex items-stretch gap-3">
                   <textarea
                     id="chat-input"
                     ref={inputRef}
@@ -257,11 +257,11 @@ export default function ChatPanel() {
                         void ask(text);
                       }
                     }}
-                    rows={2}
+                    rows={3}
                     maxLength={MAX_LENGTH}
-                    className="field min-h-[3.5rem] flex-1 resize-none"
+                    className="field-box min-h-[5.5rem] flex-1 resize-none"
                   />
-                  <button type="submit" disabled={busy || !text.trim()} className="btn btn-primary !min-h-12 !px-4" aria-label="Send question">
+                  <button type="submit" disabled={busy || !text.trim()} className="btn btn-primary !px-4" aria-label="Send question">
                     <PaperPlaneRightIcon size={22} aria-hidden="true" />
                   </button>
                 </div>
