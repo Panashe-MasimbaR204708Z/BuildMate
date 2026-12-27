@@ -1,5 +1,6 @@
 ---
 import CartButton from '../react/CartButton';
+import ChatPanel from '../react/ChatPanel';
 
 interface Props {
   current?: string;
@@ -43,8 +44,13 @@ const isCurrent = (href: string) => current === href || current.startsWith(`${hr
       </ul>
     </nav>
 
-    <div transition:persist="cart-button">
-      <CartButton client:load />
+    <div class="flex items-center gap-3 sm:gap-5">
+      <div transition:persist="chat-button">
+        <ChatPanel client:load />
+      </div>
+      <div transition:persist="cart-button">
+        <CartButton client:load />
+      </div>
     </div>
   </div>
 

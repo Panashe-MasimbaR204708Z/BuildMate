@@ -3,6 +3,10 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 import { denyUnlessAdmin } from '../../lib/auth/admin';
 import { getDashboardStats } from '../../lib/db/admin-stats';
 import { getTodayTotal } from '../../lib/db/sales';
+import { aiAvailable, aiMockEnabled, dailyBudget } from '../../lib/ai';
+import { getEmailsSentToday } from '../../lib/db/usage';
+import { resendConfigured } from '../../lib/resend';
+import { formatNumber } from '../../lib/units';
 import { listOrders, STATUS_LABELS } from '../../lib/db/orders';
 import { formatPrice } from '../../lib/format';
 import { stripeConfigured } from '../../lib/stripe';
@@ -15,6 +19,8 @@ if (denied) return denied;
 const [stats, recent, today] = await Promise.all([getDashboardStats(), listOrders(5), getTodayTotal()]);
 const flash = Astro.url.searchParams.get('reset') ? 'Sample data restored: products, content, orders and messages.' : undefined;
 const cardReady = stripeConfigured();
+const [budget, emailsSent] = await Promise.all([dailyBudget(), getEmailsSentToday()]);
+const aiState = aiMockEnabled() ? 'Test mode (mock replies)' : aiAvailable() ? 'Connected' : 'Not connected (basic mode)';
 
 const tiles = [
   { label: 'Sales today', value: formatPrice(today.totalCents), note: `${today.orders} orders, UTC day`, href: '/admin/sales' },
@@ -77,6 +83,19 @@ const tiles = [
         </div>
       )
     }
+  </section>
+
+  <section class="mt-16" aria-labelledby="usage-title">
+    <h2 id="usage-title" class="font-heading text-h3">AI and email use today</h2>
+    <dl class="mt-4 grid max-w-3xl gap-x-10 border-t border-charcoal sm:grid-cols-2">
+      <div class="border-b border-line py-3"><dt class="label text-muted">Workers AI</dt><dd class="mt-1">{aiState}</dd></div>
+      <div class="border-b border-line py-3">
+        <dt class="label text-muted">AI allowance (Neurons)</dt>
+        <dd class="mt-1 tabular-nums">{formatNumber(budget.spent, 1)} of {formatNumber(budget.cap, 0)} <span class="text-muted">({budget.calls} calls)</span></dd>
+      </div>
+      <div class="border-b border-line py-3"><dt class="label text-muted">Test email attempts</dt><dd class="mt-1">{resendConfigured() ? `${emailsSent} of 10 attempts used` : 'Not set up (previews only)'}</dd></div>
+      <div class="border-b border-line py-3"><dt class="label text-muted">Free allocation</dt><dd class="mt-1 text-muted">10,000 Neurons a day. The cap leaves room for other use.</dd></div>
+    </dl>
   </section>
 
   <section class="mt-16 grid gap-10 md:grid-cols-2" aria-label="Demo controls">

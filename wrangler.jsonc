@@ -21,5 +21,8 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Workers AI has no local simulation. Without a Cloudflare login, the chatbot and the AI
+  // drafts fall back to basic mode (see README).
+  "ai": { "binding": "AI" },
   "observability": { "enabled": true }
 }

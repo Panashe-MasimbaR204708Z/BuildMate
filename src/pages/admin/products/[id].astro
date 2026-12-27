@@ -10,8 +10,13 @@ import {
   updateProduct,
 } from '../../../lib/db/products-admin';
 import { allPhotos } from '../../../lib/photos';
+import { runAi } from '../../../lib/ai';
+import { getCategory } from '../../../lib/categories';
+import { buildDraftPrompt, DRAFT_SYSTEM_PROMPT, parseDraft, templateDraft, type DraftFacts } from '../../../lib/chat-core';
+import { allow, hashClient } from '../../../lib/ratelimit';
 import {
   parseProductForm,
+  parseSpecs,
   readProductForm,
   specsToText,
   type ProductFormValues,
@@ -59,6 +64,7 @@ let values: ProductFormValues = existing
       isActive: true,
     };
 let errors: Partial<Record<keyof ProductFormValues, string>> = {};
+let draftNote: { kind: 'info' | 'warn'; text: string } | undefined;
 
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
@@ -68,6 +74,63 @@ if (Astro.request.method === 'POST') {
   }
 
   values = readProductForm(form);
+
+  if (form.get('intent') === 'draft') {
+    // AI draft: fills the summary and description fields for review. Nothing is saved.
+    const category = getCategory(values.category);
+    const draftErrors: typeof errors = {};
+    if (values.name.trim().length < 2) draftErrors.name = 'Enter a name first, so there is something to write about.';
+    if (!category) draftErrors.category = 'Choose a category first.';
+    if (Object.keys(draftErrors).length) {
+      errors = draftErrors;
+    } else {
+      const client = await hashClient(Astro.request);
+      const [perClient, global] = await Promise.all([
+        allow({ scope: 'draft', per: 'hour', max: 10 }, client),
+        allow({ scope: 'draft-all', per: 'day', max: 60 }, 'all'),
+      ]);
+      if (!perClient || !global) {
+        draftNote = { kind: 'warn', text: 'Draft limit reached for now. Try again later, or write the text yourself.' };
+      } else {
+        const facts: DraftFacts = {
+          name: values.name.trim(),
+          categoryName: category!.name,
+          unit: values.unit.trim() || 'each',
+          priceCents: /^\d{1,6}(\.\d{1,2})?$/.test(values.price.trim()) ? Math.round(Number(values.price) * 100) : null,
+          specs: parseSpecs(values.specs) ?? [],
+        };
+        const result = await runAi(
+          'draft',
+          [
+            { role: 'system', content: DRAFT_SYSTEM_PROMPT },
+            { role: 'user', content: buildDraftPrompt(facts) },
+          ],
+          450,
+        );
+        const draft = result.ok ? parseDraft(result.text) : ({ ok: false } as const);
+        if (draft.ok) {
+          values = { ...values, summary: draft.summary, description: draft.description };
+          draftNote = {
+            kind: 'info',
+            text: result.ok && result.mock
+              ? 'Test draft inserted (mock mode, not real model output). Nothing is saved yet.'
+              : 'AI draft inserted into Summary and Description. Check every fact against the specification, edit it, then save. Nothing is saved yet.',
+          };
+        } else {
+          const t = templateDraft(facts, category!.blurb);
+          values = { ...values, summary: t.summary, description: t.description };
+          const why = !result.ok
+            ? result.reason === 'budget'
+              ? 'The daily AI allowance for this demo is used up.'
+              : result.reason === 'unavailable'
+                ? 'The AI is not connected.'
+                : 'The AI could not produce a usable draft.'
+            : 'The AI reply could not be read.';
+          draftNote = { kind: 'warn', text: `${why} A plain template draft was inserted instead. Edit it, then save. Nothing is saved yet.` };
+        }
+      }
+    }
+  } else {
   const parsed = parseProductForm(
     values,
     allPhotos().map(([key]) => key),
@@ -82,6 +145,7 @@ if (Astro.request.method === 'POST') {
   } else {
     await createProduct(parsed.input);
     return Astro.redirect('/admin/products?created=1', 303);
+  }
   }
 }
 
@@ -104,6 +168,13 @@ const title = existing ? existing.name : 'New product';
   }
 
   <div class="mt-12 max-w-4xl">
+    {
+      draftNote && (
+        <p role="status" class:list={['mb-8 border-l-4 bg-wash px-4 py-3 text-sm', draftNote.kind === 'warn' ? 'border-charcoal' : 'border-ember']}>
+          {draftNote.text}
+        </p>
+      )
+    }
     <ProductForm values={values} errors={errors} submitLabel={existing ? 'Save changes' : 'Create product'} />
 
     {

@@ -13,6 +13,7 @@ import {
   openDrawer,
 } from '../../lib/cart';
 import { formatPrice } from '../../lib/format';
+import { useDialog } from '../../lib/useDialog';
 import { useMounted } from '../../lib/useMounted';
 import CartLines from './CartLines';
 
@@ -38,41 +39,7 @@ export default function CartButton() {
     return () => document.removeEventListener('astro:after-swap', onLoad);
   }, []);
 
-  // Focus management, scroll lock, Escape and a simple focus trap while open.
-  useEffect(() => {
-    if (!open) return;
-    const trigger = triggerRef.current;
-    closeRef.current?.focus();
-    const previousOverflow = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = 'hidden';
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        closeDrawer();
-        return;
-      }
-      if (e.key !== 'Tab' || !panelRef.current) return;
-      const focusable = panelRef.current.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])',
-      );
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (!first || !last) return;
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.documentElement.style.overflow = previousOverflow;
-      trigger?.focus({ preventScroll: true });
-    };
-  }, [open]);
+  useDialog({ open, onClose: closeDrawer, panelRef, initialFocusRef: closeRef, returnFocusRef: triggerRef });
 
   return (
     <MotionConfig reducedMotion="user">

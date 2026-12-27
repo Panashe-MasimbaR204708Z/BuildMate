@@ -1,11 +1,20 @@
 # Copy to .dev.vars for local development. Never commit .dev.vars.
 IP_HASH_SALT=dev-only-salt-change-me
 
-# Card payments (Phase 2). Use a Stripe TEST secret key. Live keys (sk_live_) are refused by the code.
-# Leave blank to offer pay-on-collection only.
+# Card payments. Use a Stripe TEST secret key. Live keys (sk_live_) are refused by the code.
+# Leave unset to offer pay-on-collection only.
 # STRIPE_SECRET_KEY=sk_test_...
 # Optional. Only needed if you forward Stripe events to /api/stripe/webhook.
 # STRIPE_WEBHOOK_SECRET=whsec_...
 
-# Later phases:
+# Test emails from the admin email previews. Both are needed. Test emails go ONLY to RESEND_TEST_TO.
+# With Resend's default sender (onboarding@resend.dev) mail is only delivered to your own account address.
 # RESEND_API_KEY=re_...
+# RESEND_TEST_TO=you@example.com
+# RESEND_FROM=BuildMate Demo <onboarding@resend.dev>
+
+# Workers AI. There is no local simulation: without a Cloudflare login the assistant and AI drafts
+# fall back to basic mode. These are for local testing and tuning.
+# AI_MOCK=true                 # replace Workers AI with a local stand-in (never set this in production)
+# AI_DAILY_NEURON_CAP=6000     # daily budget guard, out of 10,000 free Neurons
+# AI_MODEL=@cf/google/gemma-4-26b-a4b-it

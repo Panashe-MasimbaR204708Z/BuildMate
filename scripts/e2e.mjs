@@ -32,7 +32,7 @@ check('focus returns to cart button', await page.evaluate(() => document.activeE
 
 // Persistence across reload and navigation
 await page.reload({ waitUntil: 'networkidle' });
-check('cart count survives reload', (await page.locator('header button[aria-haspopup=dialog]').innerText()).includes('2'));
+check('cart count survives reload', (await page.locator('header button[aria-haspopup=dialog]', { hasText: 'Cart' }).innerText()).includes('2'));
 
 // Colour sample
 await page.goto(`${base}/colours?colour=kiln-brick`, { waitUntil: 'networkidle' });

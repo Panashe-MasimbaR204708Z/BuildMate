@@ -1,0 +1,180 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { denyUnlessAdmin } from '../../lib/auth/admin';
+import { listProducts } from '../../lib/db/products';
+import { cleanName, renderAbandonedCartEmail, renderWelcomeEmail } from '../../lib/email-templates';
+import { allow, hashClient } from '../../lib/ratelimit';
+import { resendConfigured, sendTestEmail } from '../../lib/resend';
+import { getEmailsSentToday } from '../../lib/db/usage';
+import { formatPrice } from '../../lib/format';
+
+export const prerender = false;
+
+const denied = denyUnlessAdmin(Astro.locals, 'page');
+if (denied) return denied;
+
+const products = await listProducts();
+
+// Preview settings come from the query string (GET) or the form body (POST), so a preview can be shared as a link.
+let source: URLSearchParams = Astro.url.searchParams;
+let sendNote: { kind: 'info' | 'warn'; text: string } | undefined;
+const isPost = Astro.request.method === 'POST';
+let form: FormData | undefined;
+if (isPost) {
+  form = await Astro.request.formData();
+  source = new URLSearchParams();
+  for (const [k, v] of form.entries()) if (typeof v === 'string') source.append(k, v);
+}
+
+const template = source.get('template') === 'abandoned' ? 'abandoned' : 'welcome';
+const name = (source.get('name') ?? 'Alex').slice(0, 60);
+const qtyParam = Number(source.get('qty'));
+const qty = Number.isInteger(qtyParam) && qtyParam >= 1 && qtyParam <= 9 ? qtyParam : 1;
+const validIds = new Set(products.map((p) => p.id));
+const requested = source.getAll('p').filter((id) => validIds.has(id));
+const chosenIds = new Set(requested.length ? requested : products.slice(0, 3).map((p) => p.id));
+const chosen = products.filter((p) => chosenIds.has(p.id));
+
+const origin = Astro.url.origin;
+const email =
+  template === 'welcome'
+    ? renderWelcomeEmail({
+        name,
+        origin,
+        products: chosen.map((p) => ({ name: p.name, slug: p.slug, priceCents: p.priceCents, unit: p.unit, summary: p.summary })),
+      })
+    : renderAbandonedCartEmail({
+        name,
+        origin,
+        items: chosen.map((p) => ({ name: p.name, unit: p.unit, priceCents: p.priceCents, qty })),
+      });
+
+const canSend = resendConfigured();
+if (isPost && form?.get('intent') === 'send') {
+  if (!canSend) {
+    sendNote = { kind: 'warn', text: 'Sending is not set up. Add RESEND_API_KEY and RESEND_TEST_TO to enable test sends.' };
+  } else {
+    const client = await hashClient(Astro.request);
+    const [perClient, global] = await Promise.all([
+      allow({ scope: 'email', per: 'hour', max: 5 }, client),
+      allow({ scope: 'email-all', per: 'day', max: 10 }, 'all'),
+    ]);
+    if (!perClient || !global) {
+      sendNote = { kind: 'warn', text: 'Test email limit reached for now. Try again later.' };
+    } else {
+      const result = await sendTestEmail(email);
+      sendNote = result.ok
+        ? { kind: 'info', text: 'Test email sent to the address configured for this demo.' }
+        : { kind: 'warn', text: 'The email service rejected the request. Check the Resend key and sender.' };
+    }
+  }
+}
+const sentToday = await getEmailsSentToday();
+const previewHref = (t: string) => `/admin/emails?template=${t}`;
+---
+
+<AdminLayout title="Email previews" section="/admin/emails">
+  <p class="label text-muted">Messages to customers</p>
+  <h1 class="mt-3 font-heading text-h1 font-semibold">Email previews</h1>
+  <p class="mt-4 max-w-[62ch] text-muted">
+    Designs for two emails. They are previews only: nothing is sent to customers, and nothing is triggered automatically.
+    In this demo the cart lives in the visitor's browser, so a real abandoned-cart email would also need carts saved on the server.
+  </p>
+
+  {
+    sendNote && (
+      <p role="status" class:list={['mt-8 border-l-4 bg-wash px-4 py-3 text-sm', sendNote.kind === 'warn' ? 'border-charcoal' : 'border-ember']}>
+        {sendNote.text}
+      </p>
+    )
+  }
+
+  <div class="mt-10 grid gap-12 xl:grid-cols-[22rem_1fr]">
+    <div>
+      <nav aria-label="Email type" class="flex border-b border-line">
+        <a href={previewHref('welcome')} aria-current={template === 'welcome' ? 'page' : undefined} class="email-tab" data-active={template === 'welcome'}>Welcome</a>
+        <a href={previewHref('abandoned')} aria-current={template === 'abandoned' ? 'page' : undefined} class="email-tab" data-active={template === 'abandoned'}>Abandoned cart</a>
+      </nav>
+
+      <form method="get" class="mt-6 space-y-6">
+        <input type="hidden" name="template" value={template} />
+        <div>
+          <label for="name" class="label block">Customer name</label>
+          <input id="name" name="name" class="field" value={cleanName(name) === 'there' ? '' : name} maxlength="60" placeholder="Alex" />
+        </div>
+        {
+          template === 'abandoned' && (
+            <div>
+              <label for="qty" class="label block">Quantity of each</label>
+              <select id="qty" name="qty" class="field">
+                {[1, 2, 3, 4, 5].map((n) => <option value={n} selected={qty === n}>{n}</option>)}
+              </select>
+            </div>
+          )
+        }
+        <fieldset>
+          <legend class="label mb-2">{template === 'welcome' ? 'Products to feature (first three are used)' : 'Products in the cart (first ten are used)'}</legend>
+          <div class="max-h-72 overflow-y-auto border-y border-line">
+            {
+              products.map((p) => (
+                <label class="flex min-h-11 items-center gap-3 border-b border-line py-1.5 last:border-b-0">
+                  <input type="checkbox" name="p" value={p.id} checked={chosenIds.has(p.id)} class="size-5 shrink-0 accent-ember" />
+                  <span class="text-[0.9375rem] leading-snug">{p.name} <span class="text-muted">{formatPrice(p.priceCents)}</span></span>
+                </label>
+              ))
+            }
+          </div>
+        </fieldset>
+        <button type="submit" class="btn btn-outline">Update preview</button>
+      </form>
+
+      <form method="post" class="mt-10 border-t border-line pt-6">
+        <input type="hidden" name="intent" value="send" />
+        <input type="hidden" name="template" value={template} />
+        <input type="hidden" name="name" value={name} />
+        <input type="hidden" name="qty" value={qty} />
+        {chosen.map((p) => <input type="hidden" name="p" value={p.id} />)}
+        <h2 class="font-heading text-h3">Send a test</h2>
+        <p class="mt-2 text-sm text-muted">
+          {
+            canSend
+              ? 'Sends this email to the one address set for the demo, never to an address typed here. Limited to 5 per hour and 10 per day.'
+              : 'Not set up. Add RESEND_API_KEY and RESEND_TEST_TO (your own address) to enable it. Without a verified domain, Resend only delivers to the account owner anyway.'
+          }
+        </p>
+        <button type="submit" class="btn btn-outline mt-4" disabled={!canSend}>Send test email</button>
+        <p class="mt-3 text-xs text-muted">Test email attempts today: {sentToday} of 10 allowed. The Resend free plan allows 100 a day and 3,000 a month.</p>
+      </form>
+    </div>
+
+    <div class="min-w-0">
+      <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 border-y border-line py-4 text-[0.9375rem]">
+        <dt class="text-muted">Subject</dt><dd class="font-semibold">{email.subject}</dd>
+        <dt class="text-muted">Preview line</dt><dd>{email.preheader}</dd>
+      </dl>
+      <iframe title={`${template === 'welcome' ? 'Welcome' : 'Abandoned cart'} email preview`} sandbox="" srcdoc={email.html} class="mt-6 h-[44rem] w-full border border-line bg-white" loading="lazy"></iframe>
+      <details class="mt-8">
+        <summary class="min-h-11 cursor-pointer py-2 font-semibold">Plain-text version</summary>
+        <pre class="mt-3 overflow-x-auto whitespace-pre-wrap border-l-4 border-line bg-wash p-4 text-sm leading-relaxed">{email.text}</pre>
+      </details>
+    </div>
+  </div>
+</AdminLayout>
+
+<style>
+  .email-tab {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    padding-inline: 1rem;
+    margin-bottom: -1px;
+    border-bottom: 3px solid transparent;
+  }
+  .email-tab:hover {
+    background: var(--color-wash);
+  }
+  .email-tab[data-active='true'] {
+    border-bottom-color: var(--color-ember);
+    font-weight: 600;
+  }
+</style>

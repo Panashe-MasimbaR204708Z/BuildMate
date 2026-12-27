@@ -31,6 +31,17 @@ async function visit(path) {
 
 for (const path of ['/', '/products', '/products/pine-stud-2x4-8ft', '/cart', '/colours', '/contact', '/credits', '/admin/login']) await visit(path);
 
+// The assistant panel, empty and with a conversation.
+await page.goto(base + '/', { waitUntil: 'networkidle' });
+await page.getByRole('button', { name: 'Ask', exact: true }).click();
+const chat = page.getByRole('dialog', { name: 'Ask about the range' });
+await chat.waitFor();
+await scan('/ (assistant open, empty)');
+await chat.getByRole('button', { name: 'What timber do you sell?' }).click();
+await chat.getByText('Assistant', { exact: true }).waitFor();
+await scan('/ (assistant open, with answer)');
+await page.keyboard.press('Escape');
+
 // Checkout with something in the cart, then place a cash order.
 await page.goto(`${base}/products/pine-stud-2x4-8ft`, { waitUntil: 'networkidle' });
 await page.getByRole('button', { name: 'Add to cart' }).click();
@@ -55,7 +66,11 @@ await page.goto(base + '/admin/sales', { waitUntil: 'networkidle' });
 await page.getByRole('button', { name: 'Add sample sales history' }).click();
 await page.getByText('Sample sales history added').waitFor();
 await scan('/admin/sales (with sample history)');
-for (const path of ['/admin/sales?date=2020-01-01', '/admin', '/admin/products', '/admin/products/p-timber-stud-2x4', '/admin/products/new', '/admin/orders', '/admin/orders/1', '/admin/content', '/admin/messages']) await visit(path);
+await page.goto(base + '/admin/products/p-timber-stud-2x4', { waitUntil: 'networkidle' });
+await page.getByRole('button', { name: 'Draft summary and description with AI' }).click();
+await page.getByRole('status').filter({ hasText: /Nothing is saved yet/ }).waitFor();
+await scan('/admin/products/:id (after AI draft)');
+for (const path of ['/admin/emails', '/admin/emails?template=abandoned&qty=2', '/admin/sales?date=2020-01-01', '/admin', '/admin/products', '/admin/products/p-timber-stud-2x4', '/admin/products/new', '/admin/orders', '/admin/orders/1', '/admin/content', '/admin/messages']) await visit(path);
 
 await browser.close();
 process.exit(total ? 1 : 0);

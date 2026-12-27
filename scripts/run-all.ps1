@@ -16,6 +16,8 @@ Write-Output ('unit tests             ' + ((npm test 2>&1 | Out-String) -split "
 Invoke-Suite 'storefront (phase 1)' 'scripts/e2e.mjs'
 Invoke-Suite 'admin+checkout (ph 2)' 'scripts/e2e-admin.mjs'
 Invoke-Suite 'sales+invoice (ph 3)' 'scripts/e2e-sales.mjs'
+# Assistant, drafts and emails in basic mode. Needs a server started without AI_MOCK in .dev.vars.
+Invoke-Suite 'assistant+email (ph 4)' 'scripts/e2e-ai.mjs'
 
 npm run db:reset 2>&1 | Out-Null
 $a = (node scripts/a11y.mjs $Base 2>&1 | Out-String)
